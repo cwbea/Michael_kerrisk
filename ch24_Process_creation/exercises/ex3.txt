@@ -1,0 +1,34 @@
+fork a helper, stop the target, create the core via ptrace/gcore, resume the target.
+
+DISCUSSION :
+
+1. Ensure cores are allowed. Set the process’s core-size resource limit (RLIMIT_CORE)
+   to non-zero (e.g. unlimited) and ensure system policies (ptrace scope, core_pattern, setuid rules)   permit creating a core.
+
+
+2. Use an external snapshotter (recommended): 
+  arrange for a helper process to produce the core while the target keeps running:
+
+   fork() a helper.
+
+   Helper SIGSTOPs the target (so the image is stable).
+
+  Helper attaches to the target with a debugger/ptrace-based tool
+ (e.g. gcore or gdb --batch -p <pid> -ex gcore), which writes a core
+  file for the target without killing it.
+
+  Helper SIGCONTs the target and exits.
+  This yields a core file representing the target at that moment while 
+ allowing the target to continue.
+
+3. Alternative (programmatic): from the helper use ptrace(PTRACE_ATTACH) to attach, 
+  wait for the target to stop, use the ptrace/gdb APIs or PTRACE_PEEKDATA to write a 
+  core-like snapshot (or instruct gdb to gcore), then ptrace(PTRACE_DETACH) and continue the target.
+
+4. Why this works: attaching with ptrace or using gcore obtains a complete memory/process image 
+  without killing the target; stopping the target briefly with SIGSTOP ensures a consistent snapshot. Using a separate helper avoids corrupting the target’s runtime (no atexit() or library cleanup
+  run in the target).
+
+5. Caveats: must run as same user (or root), may need to relax kernel.yama.ptrace_scope, 
+  set ulimit -c or setrlimit(RLIMIT_CORE), and be aware setuid/setgid processes are typically 
+  prevented from being dumped.

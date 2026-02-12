@@ -1,0 +1,139 @@
+==============================================================================
+METHOD 1: Individual Service File (Recommended)
+==============================================================================
+Create file: /etc/xinetd.d/echo
+ Run: sudo nano /etc/xinetd.d/echo
+
+
+service echo
+{
+        disable         = yes
+        type            = UNLISTED
+        socket_type     = stream
+        protocol        = tcp
+        wait            = no
+        user            = nobody
+        server          = /usr/local/bin/ex2_is_echo_server
+        server_args     = -i
+        port            = 50000
+        log_on_success  += PID HOST DURATION
+        log_on_failure  += HOST
+        instances       = 60
+        per_source      = 10
+}
+
+standalone mode
+disable = yes: to stop xinetd from invoking this binary automatically
+               to run our standalone mode properly
+
+xinetd mode
+disable = no: to run xinetd mode properly
+
+always restart xinetd to pickup changes
+sudo nano /etc/xinetd.d/ex2_is_echo_sv
+
+
+
+==============================================================================
+Installation Steps
+==============================================================================
+
+ 1. Install xinetd (if not already installed)
+sudo apt-get install xinetd         # Debian/Ubuntu
+ OR
+sudo yum install xinetd            # RHEL/CentOS
+
+ 2. Compile and install the echo server
+Run make or 
+gcc -o ex2_is_echo_sv ex2_is_echo_sv.c become_daemon.c inet_sockets.c tlpi_hdr.c
+sudo cp echo_server /usr/local/bin/
+
+sudo chmod 755 /usr/local/bin/ex2_is_echo_sv
+or
+sudo chmod +x /usr/local/bin/ex2_is_echo_sv
+
+3. Create the xinetd configuration file
+sudo nano /etc/xinetd.d/echo
+(paste the service definition from METHOD 1 above)
+
+4. Restart xinetd
+sudo systemctl restart xinetd      # systemd systems
+ OR
+sudo service xinetd restart        # SysV init systems
+
+ 5. Enable xinetd to start on boot
+sudo systemctl enable xinetd
+
+6. Verify the service is running
+sudo netstat -tlnp | grep :7
+ OR
+sudo ss -tlnp | grep :7
+
+7. Check xinetd logs
+sudo tail -f /var/log/syslog | grep xinetd
+OR
+grep xinetd /var/log/syslog
+OR
+sudo journalctl -u xinetd -f
+OR
+sudo journalctl -f -t ex2_is_echo_sv (Recommended)
+
+
+Testing
+==============================================================================
+
+Test from localhost
+echo "Hello from xinetd!" | nc localhost 50000
+
+Test from remote machine
+echo "Hello from xinetd!" | nc <server-ip> 50000
+
+Test with telnet
+telnet localhost 50000
+(type messages and press Enter to see them echoed back)
+
+Multiple concurrent connections test
+for i in {1..10}; do
+    (echo "Client $i" | nc localhost 50000) &
+done
+
+or
+
+use the multiclient program
+e.g
+./ex2_is_multi_echo_client localhost 50000 1 1 "Hello"
+
+==============================================================================
+Troubleshooting   (demo with the standard echo service port 7, change as you
+                   like)
+==============================================================================
+
+Check if xinetd is running
+sudo systemctl status xinetd
+
+Check if port 7 is in use
+sudo netstat -tlnp | grep :7
+
+Check xinetd configuration syntax
+sudo xinetd -d
+
+View xinetd logs
+sudo journalctl -u xinetd --no-pager | tail -50
+
+Check if firewall is blocking port 7  
+sudo iptables -L -n | grep 7
+
+Test if service is defined
+getent services echo
+
+Verify file permissions
+ls -l /usr/local/bin/echo_server
+
+ Enable more verbose logging
+ Add this to the service definition:
+   log_type = FILE /var/log/xinetd.log
+   log_on_success += PID HOST DURATION EXIT
+   log_on_failure += HOST ATTEMPT
+
+
+

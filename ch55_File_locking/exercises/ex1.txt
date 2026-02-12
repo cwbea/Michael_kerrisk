@@ -1,0 +1,26 @@
+a)
+Yes, it is possible for a process attempting to acquire an exclusive lock
+ to be starved if there is a constant stream of processes successfully 
+acquiring shared locks. Linux’s flock() does not guarantee starvation‑freedom
+ for exclusive lock requests.
+
+b)
+On Linux, there is no strict, documented guarantee about priority or 
+FIFO ordering for flock():
+
+Shared locks do not have guaranteed priority over exclusive locks.
+Exclusive locks do not have guaranteed priority over shared locks.
+Locks are not guaranteed to be granted in FIFO order.
+In practice, behavior is implementation‑dependent and may appear roughly 
+FIFO or “fair” in many tests, but the kernel does not promise a specific 
+ordering or prioritization policy.
+
+c)
+On other UNIX implementations that provide flock(), the rules are also 
+implementation‑dependent. One generally must test or consult that system’s 
+documentation/source to know:
+
+Whether they try to be FIFO or fair,
+Whether they bias toward shared or exclusive locks,
+Whether starvation is possible.
+There is no portable, POSIX‑mandated policy for flock() across different UNIX systems.

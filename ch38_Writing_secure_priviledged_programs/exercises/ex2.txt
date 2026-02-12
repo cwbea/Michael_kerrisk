@@ -1,0 +1,11 @@
+to compile
+
+cc douser.c -o douser -lcrypt
+
+
+If you want the program to be able to read /etc/shadow 
+when invoked by non-root users:
+
+sudo chown root:root douser
+sudo chmod 4755 douser
+

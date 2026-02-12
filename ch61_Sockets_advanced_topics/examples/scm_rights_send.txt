@@ -1,0 +1,121 @@
+This is a “sender” program that:
+
+1.Opens a file on the filesystem.
+2.Connects to a UNIX domain socket on the same machine.
+3.Sends both normal data and a file descriptor over that socket.
+4.Closes its copy of the file descriptor, leaving the receiver with 
+  access to the same open file.
+
+In short:
+It “passes” a file (or socket) to another process using sendmsg() and ancillary data.
+
+Step-by-step execution
+
+Step 1: Allocate buffer for ancillary data
+union 
+{
+    char buf[CMSG_SPACE(sizeof(int))];
+    struct cmsghdr align;
+} controlMsg;
+
+
+controlMsg will hold the file descriptor to send.
+Using a union ensures proper memory alignment for the cmsghdr struct.
+CMSG_SPACE(sizeof(int)) calculates the required size including padding.
+
+Purpose of the union
+
+buf member:
+
+This is the actual buffer we pass to msghdr.msg_control.
+Kernel will read/write ancillary data here.
+That’s the part we actually write the file descriptor into.
+
+align member:
+
+This member is never read directly.
+Its sole purpose is to ensure proper memory alignment of the buffer.
+
+On some systems, struct cmsghdr must be aligned on a word boundary; 
+otherwise sendmsg() or CMSG_* macros might crash or misbehave.
+
+
+Step 2: Parse command-line options
+-d → use datagram socket
+-v → verbose mode
+argv[optind] → filename to open
+
+Verifies exactly one filename is provided.
+Sets flags for optional behaviors.
+
+
+Step 3: Open the file
+int fd = open(argv[optind], O_RDONLY);
+
+Opens the file specified in read-only mode.
+fd is the file descriptor to pass to another process.
+
+Step 4: Prepare normal data
+int data = 12345;
+struct iovec iov;
+struct msghdr msgh;
+iov.iov_base = &data;
+iov.iov_len = sizeof(data);
+msgh.msg_iov = &iov;
+msgh.msg_iovlen = 1;
+
+iovec struct describes what normal data to send.
+Must send at least 1 byte along with ancillary data.
+
+
+Step 5: Prepare the ancillary data
+struct cmsghdr *cmsgp = CMSG_FIRSTHDR(&msgh);
+cmsgp->cmsg_len = CMSG_LEN(sizeof(int));
+cmsgp->cmsg_level = SOL_SOCKET;
+cmsgp->cmsg_type = SCM_RIGHTS;
+memcpy(CMSG_DATA(cmsgp), &fd, sizeof(int));
+
+cmsghdr struct holds metadata for the ancillary data.
+SOL_SOCKET + SCM_RIGHTS → means we’re sending a file descriptor.
+CMSG_DATA() points to the actual data portion of the header.
+Essentially: we’re putting fd into the ancillary message.
+
+CMSG_FIRSTHDR(&msgh) → macro that returns a pointer to the first 
+cmsghdr inside msgh.msg_control.
+
+msgh.msg_control points to controlMsg.buf.
+cmsgp is now a pointer to the metadata header for the ancillary data.
+After this, we can set:
+cmsgp->cmsg_len   = CMSG_LEN(sizeof(int));  // total length of header + data
+cmsgp->cmsg_level = SOL_SOCKET;             // socket-level control message
+cmsgp->cmsg_type  = SCM_RIGHTS;             // we’re passing a file descriptor
+memcpy(CMSG_DATA(cmsgp), &fd, sizeof(int)); // copy fd into the data portion
+
+
+
+Step 6: Connect to the UNIX domain socket
+int sfd = unixConnect(SOCK_PATH, useDatagramSocket ? SOCK_DGRAM : SOCK_STREAM);
+
+Connects to another process via a UNIX domain socket.
+Supports stream (default) or datagram depending on flags.
+sfd is the socket descriptor used to send data
+
+Step 7: Send the message
+sendmsg(sfd, &msgh, 0);
+
+Sends both normal data (data) and ancillary data (fd).
+msghdr struct tells the kernel:
+Where the normal data is (msg_iov)
+Where the ancillary data is (msg_control)
+Lengths and flags
+
+Kernel delivers the file descriptor to the receiver as a 
+reference to the same open file description
+
+Step 8: Clean up
+close(fd);
+exit(EXIT_SUCCESS);
+
+Once sent, sender can close its copy of the file.
+Receiver now owns its own file descriptor number, 
+pointing to the same open file description.

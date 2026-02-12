@@ -1,0 +1,11 @@
+From my run, the scheduler did not alternate in the middle of the loop body very often.
+
+Thread 1 got the CPU first and ran through all 20 iterations in a row. It took glob from 0 → 20.
+
+Then the scheduler switched to Thread 2, which ran all 20 iterations in a row. It took glob from 20 → 40.
+
+Final result: glob = 40, which matches 20 + 20 because no race conditions interfered.
+
+
+If the kernel scheduler alternated threads at different points, I may have seen  duplicated values, 
+skipped increments, or a final result smaller than loops × threads.

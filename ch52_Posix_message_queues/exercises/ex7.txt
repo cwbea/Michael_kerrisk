@@ -1,0 +1,37 @@
+Answer:
+No, buffer should NOT be made global for these reasons:
+
+1.SIGEV_THREAD creates multiple concurrent threads - one per notification
+2.Multiple threads would access the same global buffer simultaneously - race condition
+3.Data corruption would occur - threads would overwrite each other's data
+4.The current design is correct - each thread gets its own isolated buffer
+5.Per-thread allocation is standard practice for thread-local resources
+6.Even with a mutex, it would be worse - defeats concurrency, adds complexity
+
+
+
+current Design (CORRECT)
+
+Message Queue: [Msg1][Msg2][Msg3]
+                ↓      ↓      ↓
+            Notif1  Notif2  Notif3
+                ↓      ↓      ↓
+            Thread A Thread B Thread C
+                ↓      ↓      ↓
+            Buffer A Buffer B Buffer C  ← Each has its OWN buffer
+                ↓      ↓      ↓
+            "Msg1"  "Msg2"  "Msg3"      ← No interference!
+
+
+Global Buffer Design (WRONG)
+Message Queue: [Msg1][Msg2][Msg3]
+                ↓      ↓      ↓
+            Notif1  Notif2  Notif3
+                ↓      ↓      ↓
+            Thread A Thread B Thread C
+                ↓      ↓      ↓
+                 GLOBAL BUFFER         ← All share SAME buffer!
+                ↓      ↓      ↓
+              Race condition! 
+              Data corruption!
+              Unpredictable results!

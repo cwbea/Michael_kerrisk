@@ -1,0 +1,2 @@
+The program prints nothing because printf() output is still buffered when execlp() 
+replaces the process; since there’s no \n or fflush(), "Hello world" never reaches the terminal

@@ -1,0 +1,4 @@
+Program          | Total Time | Time per Operation | Speed Ratio
+-----------------|------------|-------------------|-------------
+POSIX Semaphore  | 21.29 ms   | 0.010645 μs       | 15.2× FASTER
+System V         | 324.22 ms  | 1.621119 μs       | 1× (baseline)

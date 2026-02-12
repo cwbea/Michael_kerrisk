@@ -1,0 +1,102 @@
+client side = resolve host and service into addrinfo structures
+            s = getaddrinfo(host, service, &hints, &result)
+
+server side = resolve service name to addresses
+            s = getaddrinfo(NULL, service, &hints, &result)
+because sever binds to a local address i.e on the host machine
+
+
+
+
+
+
++-------------------+-----------------------------+------------------------------+
+| Area              | TCP Client / Server         | UDP Client / Server          |
++-------------------+-----------------------------+------------------------------+
+| Client setup      | socket(), connect()         | socket() (no connect)       |
++-------------------+-----------------------------+------------------------------+
+| Server setup      | socket(), bind(), listen(), | socket(), bind()             |
+|                   | accept()                    | (no listen, no accept)       |
++-------------------+-----------------------------+------------------------------+
+| Client I/O model  | read()/write() stream       | sendto()/recvfrom() msgs     |
+| Server I/O model  | read()/write() on connected | recvfrom()/sendto() on one   |
+|                   | socket                      | socket                       |
++-------------------+-----------------------------+------------------------------+
+| Address handling  | Fixed after connect/accept  | Sent with every datagram     |
++-------------------+-----------------------------+------------------------------+
+| Concurrency point | Server only (fork after     | None (single server loop)    |
+|                   | accept)                     |                              |
++-------------------+-----------------------------+------------------------------+
+| Client state      | Kernel maintains connection | None                         |
+| Server state      | One socket per client       | Stateless                    |
++-------------------+-----------------------------+------------------------------+
+| Blocking behavior | Blocked per connection      | Blocked per request          |
++-------------------+-----------------------------+------------------------------+
+| Error handling    | Per connection              | Per socket / packet          |
++-------------------+-----------------------------+------------------------------+
+| Termination       | close() ends stream         | No teardown                  |
++-------------------+-----------------------------+------------------------------+
+| Typical loop      | Client: while(read)         | Client: sendto(), recvfrom() |
+|                   | Server: accept->fork->echo  | Server: recvfrom->sendto     |
++-------------------+-----------------------------+------------------------------+
+| TLPI emphasis     | Server-side complexity      | Simplicity on both sides     |
++-------------------+-----------------------------+------------------------------+
+
+
+
+
+
+
+
+DNS load balancing
+
+Client socket connects directly to chosen server IP
+
+Load-balancing server
+
+Client socket connects to load balancer
+
+Load balancer opens another socket to backend server
+
+Acts as an intermediary
+
+
++---------------------------+-------------------------+------------------------------+
+| Feature                   | DNS Load Balancing      | Load-Balancing Server        |
++---------------------------+-------------------------+------------------------------+
+| Where balancing happens   | DNS lookup              | Connection / request time    |
+| IPs visible to clients    | Multiple server IPs     | Single public IP             |
+| DNS caching issues        | Yes (major issue)       | No                           |
+| Real-time load awareness  | No                      | Yes                          |
+| Failure detection speed   | Slow (TTL dependent)    | Fast (health checks)         |
+| Load algorithms           | Simple (round-robin)    | Advanced (least-conn, etc.)  |
+| Server affinity (sticky)  | No                      | Yes                          |
+| Client connection target  | Backend server directly | Load balancer                |
+| Scalability               | Limited                 | High                         |
+| Complexity                | Low                     | Higher                       |
+| Cost                      | Low / free              | Higher                       |
++---------------------------+-------------------------+------------------------------+
+
+
+
+
+
+
+
++------------------------+---------------------------+---------------------------+
+| Feature                | TCP Services              | UDP Services              |
++------------------------+---------------------------+---------------------------+
+| Connection type        | Stream (connection-based) | Datagram (connectionless) |
+| Socket per client      | Yes (via accept())        | No (one socket for all)  |
+| inetd forks()          | Yes, one process per client | Typically one process per
+                                                                  datagram batch |
+| Flag in inetd.conf     | nowait                    | wait                      |
+| Server behavior        | Handles single client     | Handles all datagrams then exits |
+| Race condition risk    | None                      | Possible if nowait used   |
+| Concurrency handling   | Multiple server instances | Single server instance reads
+                                                                   all datagrams |
+| Socket passed to server| Connected socket (fd 0/1) | Bound socket (fd 0/1)     |
+| Example service        | telnetd, ftpd             | echo, daytime             |
+| inetd listening        | Continues while server runs | Waits until server exits  |
++------------------------+---------------------------+---------------------------+
+

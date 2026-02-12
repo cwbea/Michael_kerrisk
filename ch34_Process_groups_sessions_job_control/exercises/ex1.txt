@@ -1,0 +1,80 @@
+DISCUSSION:
+This design works if the process group contains only the parent and its children.
+But in a shell pipeline, things are different:
+
+When you run something like:
+
+./parentprog | grep something
+
+
+The shell puts all processes in the pipeline into the same process group.
+
+That means the parent, its children, and grep will all be in the same group.
+
+So when the parent does:
+
+killpg(getpgrp(), SIGUSR1);
+
+
+it accidentally sends SIGUSR1 to unrelated processes in the same pipeline (like grep).
+
+If those other processes don’t expect or handle SIGUSR1, they will be killed 
+
+(default action of SIGUSR1 is termination).
+
+	 Parent becomes immune, but other processes in the pipeline die unexpectedly.
+
+
+How to avoid the problem
+
+The issue is that the parent is using the foreground shell process group 
+
+(shared with unrelated processes).
+
+Solutions:
+
+1.Create a new process group for the children.
+
+ After fork(), call setpgid() (or setsid() if you want a whole new session).
+
+ That way, the children are in their own group, and the parent can safely target them:
+
+ if (fork() == 0) {
+    // Child
+    setpgid(0, 0); // Put child in its own group
+    ...
+}
+
+
+ Then parent uses:
+
+ killpg(child_pgid, SIGUSR1);
+
+
+ This ensures only those children get the signal, not the shell pipeline processes.
+
+
+2. Send signals individually to children.
+
+ Keep track of each child PID and use:
+
+ kill(child_pid, SIGUSR1);
+
+
+Slower, but avoids affecting unrelated processes.
+
+In Summary:
+
+Problem: Using killpg(getpgrp(), SIGUSR1) inside a shell pipeline may send signals 
+
+to unrelated processes (like the pipeline partner programs), killing them 
+
+unintentionally.
+
+Solution:
+
+Put children into a separate process group with setpgid(), 
+
+then use killpg() on that group.
+
+Or send signals to children one by one with kill().

@@ -1,0 +1,137 @@
+How to run the program
+we used xinetd instead of inetd, principle is still the same
+
+1. compile the program, copy it to /usr/local/bin, make it executable and verify.
+
+$gcc -Wall -Wextra -o is_echo_inetd_sv is_echo_inetd_sv.c
+$ls is_echo_inetd_sv
+$sudo cp is_echo_inetd_sv /usr/local/bin/
+$sudo chmod +x /usr/local/bin/is_echo_inetd_sv
+$ls -l /usr/local/bin/is_echo_inetd_sv  # should show: -rwxr-xr-x
+
+2.check if xinetd exists 
+$xinetd -version 
+or
+$systemctl status xinetd
+or
+$which xinetd
+if not install
+$sudo apt update
+$sudo apt install xinetd
+
+
+2. confirm the echo service exists
+$grep '^echo' /etc/services  #should show: echo    7/tcp
+
+3. create the xinetd service file
+$sudo nano /etc/xinetd.d/is_echo
+
+paste
+
+service echo
+{
+    socket_type = stream
+    protocol    = tcp
+    wait        = no
+    user        = root
+    server      = /usr/local/bin/is_echo_inetd_sv
+    server_args = is_echo_inetd_sv
+    disable     = no
+}
+
+Save and exit nano
+Save: Ctrl + O → Enter
+Exit: Ctrl + X
+
+4. Restart xinetd and verify xinetd accepted the service
+$sudo systemctl restart xinetd
+$sudo systemctl status xinetd #should show: Started working: 1 available service
+
+5.test the service with telnet
+$telnet localhost echo
+or
+$telnet localhost 7
+should show e.g
+#connected to localhost.
+#testing 123
+#testing 123
+->confirms the echo server is running correctly
+
+6.exit telnet properly
+Ctrl + ]
+quit
+
+END
+
+More Notes:
+
+What we just did (precise description)
+
+We deployed an inetd-style network service using xinetd, where xinetd listens
+on a well-known TCP port and launches a server program on demand, passing the
+connected socket to the program via standard input and output.
+
+We did not write a standalone server
+We wrote a connection-handling program
+xinetd:
+listened on TCP port 7 (echo)
+accepted incoming connections
+forked a process
+executed our program
+attached the connected socket to:
+stdin
+stdout
+
+our  is_echo_inetd_sv program:
+does not call socket()
+does not call bind(), listen(), accept()
+it only
+reads from STDIN_FILENO
+writes to STDOUT_FILENO
+xinetd handles all socket setup and passes the connected socket as fd 0 and 1.
+
+This is called:
+A super-server model
+Specifically:
+
+inetd / xinetd = super-server
+
+is_echo_inetd_sv = service program
+
+The super-server:
+multiplexes many services
+manages sockets centrally
+starts services only when needed
+
+
+it differs from a standalone server model in that 
+a standalone server:
+server:
+  socket()
+  bind()
+  listen()
+  accept()
+  loop forever
+
+Always running
+Consumes memory even when idle
+Each service manages its own socket
+
+but 
+xinetd:
+  socket()
+  bind()
+  listen()
+  accept()
+  fork()
+  exec(service)
+
+service:
+  read(stdin)
+  write(stdout)
+
+Server runs only on demand
+Zero idle cost
+Much simpler service code
+
+

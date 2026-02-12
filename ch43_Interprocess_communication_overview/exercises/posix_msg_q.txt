@@ -1,0 +1,6 @@
+1. Parse cmd line arguments
+2. Create and open a posix message queue
+3. Fork into parent and child processes
+4. Measure the elapsed time
+5. Calculate and display bandwidth
+6. Improve synchronization (optional)

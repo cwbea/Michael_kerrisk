@@ -1,0 +1,21 @@
+
+To test Part A (timestamps):
+   1. Compile and run: ./script_modified
+   2. Execute some commands
+   3. Exit the shell (Ctrl-D or 'exit')
+   4. View the typescript file - it should have timestamps at start and end
+
+To test Part B (window size changes):
+   1. Compile demo_SIGWINCH.c from the provided listing
+   2. Run: ./script_modified
+   3. In the script session, run: ./demo_SIGWINCH
+   4. Resize your terminal window
+   5. The demo program should display the new window dimensions
+   6. This confirms SIGWINCH is being properly propagated through the pty
+
+Alternative testing for Part B:
+   1. Run: ./script_modified
+   2. Start a full-screen program like 'vi' or 'less'
+   3. Resize the terminal window
+   4. The program should redraw to fit the new window size
+

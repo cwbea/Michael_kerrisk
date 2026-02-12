@@ -1,0 +1,136 @@
+CRITICAL NEW ADDITION: sigev_value.sival_int = mqd
+This stores the message queue descriptor inside the signal
+When sigwaitinfo() catches the signal, it returns a siginfo_t structure
+siginfo_t. si_value.sival_int will contain our mqd value!
+This answers the question: This is how we get the mqd back from sigwaitinfo()!
+
+The sigev_value.sival_int field allows us to pass data through the signal.
+ When sigwaitinfo() returns, we can retrieve the mqd from siginfo_t. si_value.sival_int.
+ This is essential for passing context through signals!
+
+
+
+
+PROGRAM FLOW
+
+START
+  │
+  ├─→ Validate Arguments
+  ├─→ Open Queue (mqd = 3)
+  ├─→ Get Attributes (max_size = 8192)
+  ├─→ Allocate Buffer (8192 bytes)
+  ├─→ Block SIGUSR1
+  ├─→ Configure Notification (embed mqd in signal)
+  ├─→ Register Notification
+  │
+  │
+  ├─→ ┌───────────────────────────────────────────────────┐
+  │   │ CHECK FOR EXISTING MESSAGES (Lines 67-76)        │
+  │   ├───────────────────────────────────────────────────┤
+  │   │ printf("Checking for existing messages...")      │
+  │   │                                                   │
+  │   │ while (mq_receive(mqd, buffer, 8192, NULL) > 0)  │
+  │   │   ├─→ Queue has messages?                         │
+  │   │   │   ├─→ YES: Read & print them                 │
+  │   │   │   │   printf("Existing message: X bytes")    │
+  │   │   │   │   Loop continues...                      │
+  │   │   │   │                                           │
+  │   │   │   └─→ NO: Returns -1, errno = EAGAIN         │
+  │   │   │       Exit while loop                        │
+  │   │   │                                               │
+  │   │ if (errno != EAGAIN) → Check for real errors     │
+  │   │   └─→ errno IS EAGAIN → OK (expected)            │
+  │   │                                                   │
+  │   │ Result: All existing messages consumed           │
+  │   └───────────────────────────────────────────────────┘
+  │
+  ├─→ printf("Waiting for new messages...")
+  │
+  │
+  └─→ ╔═══════════════════════════════════════════════════════╗
+      ║   INFINITE LOOP (Lines 79-107)                        ║
+      ╠═══════════════════════════════════════════════════════╣
+      ║                                                       ║
+      ║  ┌─────────────────────────────────────────────────┐ ║
+      ║  │ sigwaitinfo(&blockMask, &sigInfo)               │ ║
+      ║  │ Sleep...    (waiting for SIGUSR1)               │ ║
+      ║  │                                                 │ ║
+      ║  │ Process State: SLEEPING (not using CPU)         │ ║
+      ║  │ Signal Mask: {SIGUSR1} (blocked)                │ ║
+      ║  └──────────────────┬──────────────────────────────┘ ║
+      ║                     │                                ║
+      ║                     │ [NEW MESSAGE ARRIVES IN QUEUE] ║
+      ║                     │ [KERNEL SENDS SIGUSR1]         ║
+      ║                     │ [SIGUSR1 → PENDING QUEUE]      ║
+      ║                     │ [sigwaitinfo() DETECTS IT]     ║
+      ║                     ↓                                ║
+      ║  ┌─────────────────────────────────────────────────┐ ║
+      ║  │ WAKE UP!                                        │ ║
+      ║  │ sigwaitinfo() returns: 10                       │ ║
+      ║  │                                                 │ ║
+      ║  │ sigInfo filled with:                            │ ║
+      ║  │   • si_signo = 10 (SIGUSR1)                     │ ║
+      ║  │   • si_code = -3 (SI_MESGQ)                     │ ║
+      ║  │   • si_value.sival_int = 3 (mqd!)               │ ║
+      ║  │   • si_pid = 5794 (sender PID)                  │ ║
+      ║  │   • si_uid = 1000 (sender UID)                  │ ║
+      ║  └──────────────────┬──────────────────────────────┘ ║
+      ║                     ↓                                ║
+      ║  ┌─────────────────────────────────────────────────┐ ║
+      ║  │ DISPLAY SIGNAL INFO                             │ ║
+      ║  │ printf("=== Signal Information ===")            │ ║
+      ║  │ printf("si_signo: %d", 10)                      │ ║
+      ║  │ printf("si_code: %d", -3)                       │ ║
+      ║  │ printf("si_value.sival_int: %d", 3)             │ ║
+      ║  │ printf("si_pid: %d", 5794)                      │ ║
+      ║  │ printf("si_uid: %d", 1000)                      │ ║
+      ║  └──────────────────┬──────────────────────────────┘ ║
+      ║                     ↓                                ║
+      ║  ┌─────────────────────────────────────────────────┐ ║
+      ║  │ RE-REGISTER NOTIFICATION                        │ ║
+      ║  │ mq_notify(mqd, &sev)                            │ ║
+      ║  │                                                 │ ║
+      ║  │ Why? mq_notify is ONE-SHOT!                     │ ║
+      ║  │ After one notification, it unregisters          │ ║
+      ║  │ Must re-register to get future notifications    │ ║
+      ║  └──────────────────┬──────────────────────────────┘ ║
+      ║                     ↓                                ║
+      ║  ┌─────────────────────────────────────────────────┐ ║
+      ║  │ READ ALL NEW MESSAGES (while loop)              │ ║
+      ║  │                                                 │ ║
+      ║  │ Iteration 1:                                    │ ║
+      ║  │   mq_receive() → returns 10                     │ ║
+      ║  │   buffer = "wo bist du"                         │ ║
+      ║  │   printf("Read 10 bytes")                       │ ║
+      ║  │   fwrite("wo bist du")                          │ ║
+      ║  │                                                 │ ║
+      ║  │ Iteration 2:                                    │ ║
+      ║  │   mq_receive() → returns -1                     │ ║
+      ║  │   errno = EAGAIN (queue empty)                  │ ║
+      ║  │   Exit while loop                               │ ║
+      ║  └──────────────────┬──────────────────────────────┘ ║
+      ║                     ↓                                ║
+      ║  ┌─────────────────────────────────────────────────┐ ║
+      ║  │ CHECK ERROR                                     │ ║
+      ║  │ if (errno != EAGAIN) → false                    │ ║
+      ║  │ Continue normally                               │ ║
+      ║  └──────────────────┬──────────────────────────────┘ ║
+      ║                     │                                ║
+      ║                     └──────┐                         ║
+      ║                            │                         ║
+      ║  ┌─────────────────────────▼─────────────────────┐   ║
+      ║  │ END OF LOOP ITERATION                         │   ║
+      ║  │ Jump back to top ↑                            │   ║
+      ║  └───────────────────────────────────────────────┘   ║
+      ║         │                                            ║
+      ║         └──────────────────────┐                     ║
+      ║                                │                     ║
+      ╚════════════════════════════════╪═════════════════════╝
+                                       │
+                                       ↓
+      ┌─────────────────────────────────────────────────┐
+      │ LOOP REPEATS                                    │
+      │ Back to sigwaitinfo()                           │
+      │ Process sleeps again                            │
+      │ Waiting for next NEW message...                 │
+      └─────────────────────────────────────────────────┘

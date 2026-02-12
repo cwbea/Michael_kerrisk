@@ -1,0 +1,4 @@
+The sender uses its own socket file descriptor (sfd) to send() messages
+The receiver uses its own socket file descriptor (sfd) to recv() messages
+Each process has its own socket, and the kernel routes messages 
+from sender's socket → receiver's socket via the SOCKET_PATH

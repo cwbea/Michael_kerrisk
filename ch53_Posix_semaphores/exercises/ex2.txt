@@ -1,0 +1,7 @@
+PROGRAM FLOW
+
+1. Parse cmd-line args
+2. open semaphore and get current time
+3. calculate absolute time
+4. wait with timeout 
+5. exit

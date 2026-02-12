@@ -1,0 +1,1 @@
+Hello system V message queues

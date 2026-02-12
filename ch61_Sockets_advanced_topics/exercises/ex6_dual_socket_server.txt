@@ -1,0 +1,260 @@
+============================================================
+DUAL SOCKET SERVER — STEP-BY-STEP BREAKDOWN
+============================================================
+
+------------------------------------------------------------
+PHASE 1: INITIALIZATION
+------------------------------------------------------------
+
+[1] Initialize Client Tracking Data Structure
+    1.1 Loop through all client slots
+        -> for (i = 0; i < MAX_CLIENTS; i++)
+
+    1.2 Set normal socket FD to invalid
+        -> clients[i].normal_fd = -1
+
+    1.3 Set priority socket FD to invalid
+        -> clients[i].priority_fd = -1
+
+    1.4 Mark client slot as inactive
+        -> clients[i].active = 0
+
+
+[2] Create Main Listening Socket
+    2.1 Create TCP socket (IPv4)
+        -> socket(AF_INET, SOCK_STREAM, 0)
+
+    2.2 Check socket creation result
+        -> if (listen_fd < 0)
+
+    2.3 Enable address reuse
+        -> setsockopt(listen_fd, SOL_SOCKET, SO_REUSEADDR, ...)
+
+
+[3] Bind Socket to Server Address
+    3.1 Clear server address structure
+        -> memset(&server_addr, 0, sizeof(server_addr))
+
+    3.2 Set address family to IPv4
+        -> server_addr.sin_family = AF_INET
+
+    3.3 Accept connections on any interface
+        -> server_addr.sin_addr.s_addr = INADDR_ANY
+
+    3.4 Set server port (network byte order)
+        -> server_addr.sin_port = htons(SERVER_PORT)
+
+    3.5 Bind socket to address and port
+        -> bind(listen_fd, ...)
+
+
+[4] Start Listening
+    4.1 Put socket into listening state
+        -> listen(listen_fd, 5)
+
+    4.2 Print server ready message
+        -> printf("Server listening...\n")
+
+
+------------------------------------------------------------
+PHASE 2: MAIN EVENT LOOP (RUNS FOREVER)
+------------------------------------------------------------
+
+[5] Prepare select() File Descriptor Set
+    5.1 Clear file descriptor set
+        -> FD_ZERO(&read_fds)
+
+    5.2 Add listening socket to set
+        -> FD_SET(listen_fd, &read_fds)
+
+    5.3 Initialize max_fd
+        -> max_fd = listen_fd
+
+    5.4 Loop through all client slots
+        -> for (i = 0; i < MAX_CLIENTS; i++)
+
+    5.5 Check if client slot is active
+        -> if (clients[i].active)
+
+    5.6 Add normal socket if valid
+        -> FD_SET(clients[i].normal_fd, &read_fds)
+
+    5.7 Update max_fd (normal socket)
+        -> max_fd = max(max_fd, normal_fd)
+
+    5.8 Add priority socket if valid
+        -> FD_SET(clients[i].priority_fd, &read_fds)
+
+    5.9 Update max_fd (priority socket)
+        -> max_fd = max(max_fd, priority_fd)
+
+
+[6] Wait for Socket Activity
+    6.1 Block until socket activity
+        -> select(max_fd + 1, &read_fds, NULL, NULL, NULL)
+
+    6.2 Handle signal interruption
+        -> if (errno == EINTR)
+
+    6.3 Handle select error
+        -> error_exit()
+
+
+------------------------------------------------------------
+PHASE 3: HANDLE NEW CLIENT CONNECTIONS
+------------------------------------------------------------
+
+[7] Accept New Client
+    7.1 Check listening socket activity
+        -> FD_ISSET(listen_fd, &read_fds)
+
+    7.2 Set client address size
+        -> addr_len = sizeof(client_addr)
+
+    7.3 Accept incoming connection
+        -> new_fd = accept(listen_fd, ...)
+
+    7.4 Print client IP address
+        -> inet_ntoa(client_addr.sin_addr)
+
+    7.5 Print client port
+        -> ntohs(client_addr.sin_port)
+
+
+[8] Receive Initial Client Message
+    8.1 Clear receive buffer
+        -> memset(buffer, 0, BUFFER_SIZE)
+
+    8.2 Read data from new socket
+        -> read(new_fd, buffer, ...)
+
+    8.3 Handle read failure or close
+        -> if (bytes <= 0)
+
+    8.4 Parse client listening port
+        -> sscanf(buffer, "PORT:%d", ...)
+
+    8.5 Parse security cookie
+        -> sscanf(buffer, "COOKIE:%s", ...)
+
+    8.6 Log received client data
+        -> printf()
+
+
+[9] Find Free Client Slot
+    9.1 Initialize slot index
+        -> slot = -1
+
+    9.2 Loop through client slots
+        -> for (i = 0; i < MAX_CLIENTS; i++)
+
+    9.3 Find inactive slot
+        -> if (!clients[i].active)
+
+    9.4 Store slot index and break
+        -> slot = i; break
+
+    9.5 Handle no available slot
+        -> close(new_fd); continue
+
+
+[10] Create Priority Connection
+     10.1 Create priority socket
+          -> socket(AF_INET, SOCK_STREAM, 0)
+
+     10.2 Clear priority address structure
+          -> memset(&priority_addr, 0, sizeof(priority_addr))
+
+     10.3 Set IPv4 address family
+          -> priority_addr.sin_family = AF_INET
+
+     10.4 Copy client IP address
+          -> priority_addr.sin_addr = client_addr.sin_addr
+
+     10.5 Set client listening port
+          -> priority_addr.sin_port = htons(client_port)
+
+     10.6 Connect to client
+          -> connect(priority_fd, ...)
+
+
+[11] Cookie Verification
+     11.1 Format cookie message
+          -> snprintf(buffer, ..., "COOKIE:%s", cookie)
+
+     11.2 Send cookie on priority socket
+          -> write(priority_fd, buffer, strlen(buffer))
+
+     11.3 Store normal socket FD
+          -> clients[slot].normal_fd = new_fd
+
+     11.4 Store priority socket FD
+          -> clients[slot].priority_fd = priority_fd
+
+     11.5 Mark client as active
+          -> clients[slot].active = 1
+
+     11.6 Log successful connection
+          -> printf()
+
+
+------------------------------------------------------------
+PHASE 4: HANDLE CLIENT DATA
+------------------------------------------------------------
+
+[12] Handle Normal Socket Data
+     12.1 Loop through client slots
+          -> for (i = 0; i < MAX_CLIENTS; i++)
+
+     12.2 Skip inactive clients
+          -> if (!clients[i].active) continue
+
+     12.3 Check normal socket activity
+          -> FD_ISSET(clients[i].normal_fd, &read_fds)
+
+     12.4 Clear buffer
+          -> memset(buffer, 0, BUFFER_SIZE)
+
+     12.5 Read normal data
+          -> read(normal_fd, buffer, ...)
+
+     12.6 Handle disconnect
+          -> close(normal_fd); deactivate client
+
+     12.7 Print received data
+          -> printf()
+
+
+[13] Handle Priority Socket Data
+     13.1 Check priority socket activity
+          -> FD_ISSET(clients[i].priority_fd, &read_fds)
+
+     13.2 Clear buffer
+          -> memset(buffer, 0, BUFFER_SIZE)
+
+     13.3 Read priority data
+          -> read(priority_fd, buffer, ...)
+
+     13.4 Handle disconnect
+          -> close(priority_fd); deactivate client
+
+     13.5 Print priority data
+          -> printf()
+
+
+[14] Clean Up Client
+     14.1 Close normal socket
+          -> close(normal_fd)
+
+     14.2 Close priority socket
+          -> close(priority_fd)
+
+     14.3 Mark client inactive
+          -> clients[i].active = 0
+
+     14.4 Reset normal FD
+          -> clients[i].normal_fd = -1
+
+     14.5 Reset priority FD
+          -> clients[i].priority_fd = -1
+

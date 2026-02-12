@@ -1,0 +1,66 @@
+1 Check which ports/services are running
+# List all listening TCP/UDP ports with process info
+sudo netstat -tulnp
+
+# Alternative modern version
+sudo ss -tulnp
+
+# Check if a specific port is in use (e.g., 5000)
+sudo lsof -i :5000
+
+2 Inspect xinetd services
+# Check xinetd status
+sudo systemctl status xinetd
+
+# Reload xinetd after changing configs
+sudo systemctl reload xinetd
+
+# List all service config files
+ls /etc/xinetd.d/
+
+# View a specific service config
+cat /etc/xinetd.d/ex2_is_echo_sv
+
+3 Enable/disable xinetd services
+# Edit service to disable it (free the port)
+sudo nano /etc/xinetd.d/ex2_is_echo_sv
+# change 'disable = no' -> 'disable = yes'
+
+# Apply changes
+sudo systemctl reload xinetd
+
+4 Test connections
+# Test TCP connection using telnet (client)
+telnet localhost 5000
+
+# Test TCP/UDP with netcat (client)
+nc localhost 5000
+
+# Start a simple TCP server using netcat (server)
+nc -l 5000
+
+# Start a simple UDP server using netcat
+nc -u -l 5000
+
+6 Check running processes
+# Check processes by name
+ps aux | grep echo_server
+
+# Kill a stuck server if needed
+sudo kill <PID>
+
+7 Socket inspection / debugging
+# See which process is using which socket
+sudo ss -ptulwn
+
+# Inspect TCP connections
+sudo ss -s
+
+8 Quick temporary free port (without editing files)
+# Stop xinetd service temporarily (all xinetd services stopped)
+sudo systemctl stop xinetd
+
+# Start it again later
+sudo systemctl start xinetd
+
+

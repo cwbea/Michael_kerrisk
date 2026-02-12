@@ -1,0 +1,27 @@
+Steps in the signal handler (tstpHandler)
+
+1.Save current errno.
+
+2.Print "Caught SIGTSTP".
+
+3.Reset handling of SIGTSTP to default.   using signal()
+
+4.Raise SIGTSTP again (so process actually suspends).  raise()
+
+5.Unblock SIGTSTP.   sigprocmask
+
+6.Restore previous signal mask. sigprocmask
+
+7.Reinstall custom handler for SIGTSTP. sigaction
+
+8.Print "Exiting SIGTSTP handler".
+
+9. Restore saved errno.
+
+🔹 Steps in the main function
+
+1. Check current action for SIGTSTP.   sigaction
+
+2. If not ignored, install custom handler.   sigaction
+
+3. Loop forever waiting for signals (pause() + print "Main").

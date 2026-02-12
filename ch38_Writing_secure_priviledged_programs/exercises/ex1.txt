@@ -1,0 +1,5 @@
+As a result of ls-l, the setuid bit is cleared
+
+The kernel automatically clears the s bit when the file is modified,
+so as to prevent a scenario where someone edits a setuid file to slip
+in malicious code.

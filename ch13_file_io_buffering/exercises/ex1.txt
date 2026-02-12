@@ -1,0 +1,59 @@
+1.
+a. BUF_SIZE 1024 bytes
+   real 0.00s
+   user 0.00s
+   sys  0.00s
+   cpu  89%
+
+b BUF_SIZE 8192 bytes
+  real 0.01s
+  user 0.00s
+  sys  0.00s
+  cpu  66%
+
+c. BUF_SIZE 65536 bytes
+   real 0.00s
+   user 0.00s
+   sys  0.00s
+   cpu 70%
+
+Large buffer → very few system calls (maybe only a handful).
+
+That’s why the elapsed (real) time again looks very small.
+
+CPU usage is lower compared to tiny buffer, but not drastically different here, because the file size might still be relatively small.
+
+General trend
+ Small buffer → many reads/writes → slower
+
+Medium buffer → fewer I/O calls → faster
+
+Large buffer → diminishing returns (sometimes small improvement)
+
+Conclusion: Larger buffers generally reduce elapsed time because they reduce 
+the number of system calls and disk I/O operations.
+
+b) using O_SYNC
+  Effect on speed:
+
+Elapsed time increases significantly, especially for small buffer sizes.
+
+Reason: Disk writes are much slower when you wait for every write to physically complete.
+
+Trend: Larger buffers still help, but the difference between small and large buffers is less dramatic because each write is forced to disk anyway.
+
+c) 
+
+Trends are similar across file systems:
+
+Small buffer → slower
+
+Large buffer → faster
+
+Absolute times differ depending on file system:
+
+XFS and JFS often faster for large sequential writes
+
+Btrfs may be slower because of copy-on-write overhead
+
+O_SYNC amplifies differences because each FS handles synchronous writes differently.

@@ -1,0 +1,31 @@
+fflush(fp);
+
+What it does:
+This function pushes (flushes) any data sitting in the user-space C library buffer 
+(managed by stdio.h) out to the kernel’s buffer (page cache).
+
+fsync(fileno(fp));
+
+What it does:
+This system call forces the kernel to flush its buffer cache to the physical disk, 
+ensuring the data is safely stored on disk before it returns.
+
+
+combined
+fflush(fp);
+fsync(fileno(fp));
+then:
+
+fflush(fp) moves data from your program’s private buffer to the kernel.
+
+fsync() makes sure the kernel actually writes that data all the way to the disk.
+This guarantees that nothing is “stuck” in memory, either in your program or in the kernel.
+
+Why do both matter?
+
+If you only do fflush(fp):
+Data is still in the kernel’s cache → power loss or crash can lose it.
+
+If you only do fsync(fileno(fp)):
+If the C library still has unwritten data in user-space, the kernel won’t 
+even know about it, so the flush is incomplete.

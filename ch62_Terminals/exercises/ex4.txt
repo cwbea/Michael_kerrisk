@@ -1,0 +1,4 @@
+it may be neccessary to test non-canonical mode like this 
+
+stty -icanon -echo min 1 time 0; ./ex4_check_terminal
+

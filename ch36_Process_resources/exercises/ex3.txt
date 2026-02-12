@@ -1,0 +1,73 @@
+a) with RLIMIT_FSIZE resource
+
+└─$ ./ex3a
+Soft file size limit set to 1KB.
+Chunk 1: wrote 256 bytes (total 256)
+Chunk 2: wrote 256 bytes (total 512)
+Chunk 3: wrote 256 bytes (total 768)
+Chunk 4: wrote 256 bytes (total 1024)
+Write failed: EFBIG (file too large) reached !
+File closed. Total bytes written: 1024
+
+ Exceeding soft limits may either:
+
+1.Fail the system call with EFBIG (modern Linux behavior), or
+
+2.Deliver a signal (SIGXFSZ) (traditional behavior).
+
+3.on my machine after different tests, it only failed the system call
+ with error  EFBIG, at other instances kernel allowed bytes to be written up
+ to soft file size limit before write failed.
+
+
+b)
+
+└─$ ./ex3b
+Program to test RLIMIT_CPU behavior
+Current CPU limits -> soft: -1 sec, Hard: -1 sec
+New soft CPU limit set to 3 seconds
+Starting CPU-intensive task...
+Caught signal 24 (SIGXCPU: CPU time limit exceeded)
+
+
+
+c)
+with RLIMIT_AS as resource
+
+─$ ./ex3c
+RLIMIT_AS soft limit set to 10485760 bytes
+Allocating 1MB blocks until limt is exceeded...
+malloc failed ENOMEM: Cannot allocate memory
+Total allocated blocks before failure: 7 MB
+
+program stops at 7MB instead of full 10MB soft limit:
+possibly due to the following reasons:
+
+1. Virtual memory vs actual allocation:
+
+RLIMIT_AS limits the total virtual address space, 
+not just the memory you request with malloc.
+Each malloc block also needs overhead for metadata 
+(malloc bookkeeping) and alignment padding,
+ which consumes additional address space.
+
+So even one requests 1 MB, the kernel actually 
+reserves slightly more, which counts toward RLIMIT_AS.
+
+
+2. Memory fragmentation:
+
+Each allocation may not be perfectly contiguous, 
+so extra pages may be reserved.
+
+3.Library overhead:
+
+The C library and program stack already occupy some memory 
+before allocations start.
+
+This reduces the amount available for malloc blocks.
+
+Hence, hitting ENOMEM at 7 MB out of a 10 MB soft limit is normal
+and doesn’t indicate a bug—it just reflects real memory usage 
+including overhead.
+                                              

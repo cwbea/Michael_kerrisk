@@ -1,0 +1,6 @@
+1.Client sends: Pathname (e.g., /etc/passwd)
+2.Server opens: The file at that pathname
+3.Server reads: File content in chunks (8KB at a time)
+4.Server sends: File data through message queue to client
+5.Client receives: File content chunks
+6.Client displays: Statistics (total bytes, message count, average bytes/msg)

@@ -1,0 +1,27 @@
+Numbered Logic Recap
+
+1. Define _GNU_SOURCE → enable extra GNU features.
+
+2. Include standard headers.
+
+3. Declare pthread_once_t once → ensures one-time initialization.
+
+4. Declare pthread_key_t strerrorKey → used to store per-thread data.
+
+5. Define max buffer length (MAX_ERROR_LEN).
+
+6. Define destructor() → frees memory when a thread exits.
+
+7. Define createKey() → creates key with destructor (runs only once).
+
+8. Implement custom strerror() → thread-safe version:
+
+(8.1) Ensure key is created once (pthread_once).
+
+(8.2) Get this thread’s buffer (pthread_getspecific).
+
+(8.3) If none, allocate + associate (pthread_setspecific).
+
+(8.4) Copy error message into buffer.
+
+(8.5) Return buffer pointer (unique for each thread).

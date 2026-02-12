@@ -1,0 +1,50 @@
+DISCUSSION:
+If SIGTSTP is unblocked at the very beginning, then:
+
+As soon as the handler starts running, SIGTSTP is no longer blocked.
+
+While still inside the handler, another SIGTSTP could be delivered to the process.
+
+But at this moment:
+
+The signal disposition has not yet been reset to SIG_DFL.
+
+Or the handler may not yet have called raise(SIGTSTP).
+
+This creates a race condition:
+
+A second SIGTSTP may interrupt the handler before the first one finishes 
+
+its critical sequence (reset → raise → suspend → reinstall).
+
+That second SIGTSTP would then be handled by the same custom handler again, 
+
+instead of causing the default suspend. This could lead to:
+
+Multiple nested invocations of the handler.
+
+The process failing to actually stop when it should.
+
+Confusing behavior (like printing "Caught SIGTSTP" repeatedly without suspending).
+
+
+Why the original order is safe
+
+By keeping SIGTSTP blocked until just before returning, the code ensures:
+
+Only one handler invocation runs at a time.
+
+The handler can safely reset disposition and raise the stop signal without 
+
+being interrupted by another SIGTSTP.
+
+After the stop/continue cycle, the handler is reinstalled cleanly.
+
+
+
+In summary,
+If the SIGTSTP unblocking is moved to the start of the handler,
+ a race condition arises where another SIGTSTP could be delivered while 
+the handler is still executing. This could cause the handler to be re-entered,
+ preventing the process from being stopped correctly and breaking the intended 
+suspend/resume behavior.

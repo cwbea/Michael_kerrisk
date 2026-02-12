@@ -1,0 +1,24 @@
+Script recording and replay test
+
+1. run make
+
+2. cat > test_session.timed << EOF
+   $ echo "Hello World"
+   $ ls -la
+   $ echo "Testing backslash: \\"
+   $Testing backslash: \
+   $ exit
+   EOF
+
+3. /ex4_script_replay test_session.timed
+
+
+4. recording and replaying your own session
+   ./ex4_script mysession
+
+   to replay the recorded session
+   ./ex4_script_replat mysession.timed
+
+
+
+

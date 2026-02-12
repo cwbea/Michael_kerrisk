@@ -1,0 +1,50 @@
+getpwnam() returns a pointer to a struct passwd.
+This structure contains information about the user 
+(name, UID, GID, home, shell, etc.).
+
+But this struct passwd * points to static storage.
+That means the data it points to is reused by each 
+call to getpwnam() — the next call overwrites the 
+result of the previous one.
+
+From the manual page (man getpwnam):
+
+The return value may point to a static area, and may be 
+overwritten by subsequent calls to getpwnam(), 
+getpwuid(), or related functions.
+
+In your printf, both calls happen before printing.
+
+First, getpwnam("avr") is executed. It fills the
+static struct passwd with info about "avr".
+
+Then, before printf uses the value, getpwnam("tsr") 
+is called. This overwrites the same static structure 
+with info about "tsr".
+
+So now both expressions (getpwnam("...")->pw_uid) end 
+up pointing to the same memory, which contains only "tsr"’s info.
+
+Therefore, printf prints "tsr"’s UID twice.
+
+ Correct ways to fix
+
+If you want both UIDs separately, you need to copy the values before the second call:
+
+struct passwd *pw;
+uid_t uid1, uid2;
+
+pw = getpwnam("avr");
+if (pw == NULL) { perror("getpwnam"); exit(1); }
+uid1 = pw->pw_uid;   // Copy UID before next call
+
+pw = getpwnam("tsr");
+if (pw == NULL) { perror("getpwnam"); exit(1); }
+uid2 = pw->pw_uid;   // Copy UID separately
+
+printf("%ld %ld\n", (long)uid1, (long)uid2);
+
+or 
+
+use reentrant versions like getpwname_r() which use caller-supplied buffers.
+

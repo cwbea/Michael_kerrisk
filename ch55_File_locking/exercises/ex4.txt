@@ -1,0 +1,13 @@
+┌──
+└─$ ./ex4_t_flock testfile.txt x 60
+PID 6862: requesting LOCK_EX at 23:04:54
+PID 6862: granted LOCK_EX at 23:04:54
+
+└─$ ./ex4_i_fcntl_locking testfile.txt
+Enter ? for help
+PID=6860> w w 0 0
+[PID=6860] got lock
+
+Both locks succeeded in locking the same file despite exclusive lock
+this is because flock() and fcntl() use separate lock tables in the kernel.
+              

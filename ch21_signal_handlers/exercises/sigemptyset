@@ -1,0 +1,660 @@
+[4msigaction[24m(2)                    System Calls Manual                    [4msigaction[24m(2)
+
+[1mNAME[0m
+       sigaction, rt_sigaction - examine and change a signal action
+
+[1mLIBRARY[0m
+       Standard C library ([4mlibc[24m, [4m-lc[24m)
+
+[1mSYNOPSIS[0m
+       [1m#include <signal.h>[0m
+
+       [1mint sigaction(int [4m[22msignum[24m[1m,[0m
+                     [1mconst struct sigaction *_Nullable restrict [4m[22mact[24m[1m,[0m
+                     [1mstruct sigaction *_Nullable restrict [4m[22moldact[24m[1m);[0m
+
+   Feature Test Macro Requirements for glibc (see [1mfeature_test_macros[22m(7)):
+
+       [1msigaction[22m():
+           _POSIX_C_SOURCE
+
+       [4msiginfo_t[24m:
+           _POSIX_C_SOURCE >= 199309L
+
+[1mDESCRIPTION[0m
+       The  [1msigaction[22m() system call is used to change the action taken by a process
+       on receipt of a specific signal.  (See [1msignal[22m(7) for  an  overview  of  sig‐
+       nals.)
+
+       [4msignum[24m  specifies  the signal and can be any valid signal except [1mSIGKILL [22mand
+       [1mSIGSTOP[22m.
+
+       If [4mact[24m is non-NULL, the new action for signal [4msignum[24m is installed from  [4mact[24m.
+       If [4moldact[24m is non-NULL, the previous action is saved in [4moldact[24m.
+
+       The [4msigaction[24m structure is defined as something like:
+
+           struct sigaction {
+               void     (*sa_handler)(int);
+               void     (*sa_sigaction)(int, siginfo_t *, void *);
+               sigset_t   sa_mask;
+               int        sa_flags;
+               void     (*sa_restorer)(void);
+           };
+
+       On  some architectures a union is involved: do not assign to both [4msa_handler[0m
+       and [4msa_sigaction[24m.
+
+       The [4msa_restorer[24m field is not intended for application use.  (POSIX does  not
+       specify  a  [4msa_restorer[24m field.)  Some further details of the purpose of this
+       field can be found in [1msigreturn[22m(2).
+
+       [4msa_handler[24m specifies the action to be associated with [4msignum[24m and can be  one
+       of the following:
+
+       •  [1mSIG_DFL [22mfor the default action.
+
+       •  [1mSIG_IGN [22mto ignore this signal.
+
+       •  A pointer to a signal handling function.  This function receives the sig‐
+          nal number as its only argument.
+
+       If  [1mSA_SIGINFO  [22mis  specified  in  [4msa_flags[24m,  then  [4msa_sigaction[24m (instead of
+       [4msa_handler[24m) specifies the signal-handling function for [4msignum[24m.   This  func‐
+       tion receives three arguments, as described below.
+
+       [4msa_mask[24m  specifies a mask of signals which should be blocked (i.e., added to
+       the signal mask of the thread in which the signal handler is invoked) during
+       execution of the signal handler.  In addition, the  signal  which  triggered
+       the handler will be blocked, unless the [1mSA_NODEFER [22mflag is used.
+
+       [4msa_flags[24m  specifies  a set of flags which modify the behavior of the signal.
+       It is formed by the bitwise OR of zero or more of the following:
+
+       [1mSA_NOCLDSTOP[0m
+              If  [4msignum[24m  is  [1mSIGCHLD[22m,  do  not  receive  notification  when  child
+              processes  stop  (i.e.,  when  they  receive one of [1mSIGSTOP[22m, [1mSIGTSTP[22m,
+              [1mSIGTTIN[22m, or [1mSIGTTOU[22m) or resume  (i.e.,  they  receive  [1mSIGCONT[22m)  (see
+              [1mwait[22m(2)).   This  flag is meaningful only when establishing a handler
+              for [1mSIGCHLD[22m.
+
+       [1mSA_NOCLDWAIT [22m(since Linux 2.6)
+              If [4msignum[24m is [1mSIGCHLD[22m, do not transform  children  into  zombies  when
+              they  terminate.   See also [1mwaitpid[22m(2).  This flag is meaningful only
+              when establishing a handler for [1mSIGCHLD[22m, or when  setting  that  sig‐
+              nal's disposition to [1mSIG_DFL[22m.
+
+              If  the  [1mSA_NOCLDWAIT  [22mflag  is  set  when establishing a handler for
+              [1mSIGCHLD[22m, POSIX.1 leaves it unspecified whether a  [1mSIGCHLD  [22msignal  is
+              generated  when a child process terminates.  On Linux, a [1mSIGCHLD [22msig‐
+              nal is generated in this case; on some other implementations,  it  is
+              not.
+
+       [1mSA_NODEFER[0m
+              Do  not  add the signal to the thread's signal mask while the handler
+              is executing, unless the signal is specified in [4mact.sa_mask[24m.   Conse‐
+              quently,  a  further  instance  of the signal may be delivered to the
+              thread while it is executing the handler.  This  flag  is  meaningful
+              only when establishing a signal handler.
+
+              [1mSA_NOMASK [22mis an obsolete, nonstandard synonym for this flag.
+
+       [1mSA_ONSTACK[0m
+              Call  the  signal  handler  on  an alternate signal stack provided by
+              [1msigaltstack[22m(2).  If an alternate stack is not available, the  default
+              stack will be used.  This flag is meaningful only when establishing a
+              signal handler.
+
+       [1mSA_RESETHAND[0m
+              Restore  the  signal  action  to the default upon entry to the signal
+              handler.  This flag is meaningful only  when  establishing  a  signal
+              handler.
+
+              [1mSA_ONESHOT [22mis an obsolete, nonstandard synonym for this flag.
+
+       [1mSA_RESTART[0m
+              Provide  behavior compatible with BSD signal semantics by making cer‐
+              tain system calls restartable across signals.  This flag is  meaning‐
+              ful  only  when  establishing  a signal handler.  See [1msignal[22m(7) for a
+              discussion of system call restarting.
+
+       [1mSA_RESTORER[0m
+              [4mNot[24m [4mintended[24m [4mfor[24m [4mapplication[24m [4muse[24m.  This flag is used by  C  libraries
+              to  indicate  that  the  [4msa_restorer[24m  field contains the address of a
+              "signal trampoline".  See [1msigreturn[22m(2) for more details.
+
+       [1mSA_SIGINFO [22m(since Linux 2.2)
+              The signal handler takes three arguments, not  one.   In  this  case,
+              [4msa_sigaction[24m should be set instead of [4msa_handler[24m.  This flag is mean‐
+              ingful only when establishing a signal handler.
+
+       [1mSA_UNSUPPORTED [22m(since Linux 5.11)
+              Used to dynamically probe for flag bit support.
+
+              If  an  attempt  to register a handler succeeds with this flag set in
+              [4mact->sa_flags[24m alongside other flags that are potentially  unsupported
+              by  the kernel, and an immediately subsequent [1msigaction[22m() call speci‐
+              fying the same signal number and  with  a  non-NULL  [4moldact[24m  argument
+              yields     [1mSA_UNSUPPORTED    [4m[22mclear[24m    in    [4moldact->sa_flags[24m,    then
+              [4moldact->sa_flags[24m may be used as a bitmask describing which of the po‐
+              tentially unsupported flags are, in fact, supported.  See the section
+              "Dynamically probing for flag bit support" below for more details.
+
+       [1mSA_EXPOSE_TAGBITS [22m(since Linux 5.11)
+              Normally, when delivering a signal, an architecture-specific  set  of
+              tag  bits  are  cleared from the [4msi_addr[24m field of [4msiginfo_t[24m.  If this
+              flag is set, an architecture-specific subset of the tag bits will  be
+              preserved in [4msi_addr[24m.
+
+              Programs  that  need  to be compatible with Linux versions older than
+              5.11 must use [1mSA_UNSUPPORTED [22mto probe for support.
+
+   [1mThe siginfo_t argument to a SA_SIGINFO handler[0m
+       When the [1mSA_SIGINFO [22mflag is specified in [4mact.sa_flags[24m,  the  signal  handler
+       address  is passed via the [4mact.sa_sigaction[24m field.  This handler takes three
+       arguments, as follows:
+
+           void
+           handler(int sig, siginfo_t *info, void *ucontext)
+           {
+               ...
+           }
+
+       These three arguments are as follows
+
+       [4msig[24m    The number of the signal that caused invocation of the handler.
+
+       [4minfo[24m   A pointer to a [4msiginfo_t[24m, which is a structure containing further in‐
+              formation about the signal, as described below.
+
+       [4mucontext[0m
+              This is a pointer to a [4mucontext_t[24m structure,  cast  to  [4mvoid[24m [4m*[24m.   The
+              structure  pointed  to by this field contains signal context informa‐
+              tion that was saved on the user-space stack by the  kernel;  for  de‐
+              tails,  see  [1msigreturn[22m(2).   Further information about the [4mucontext_t[0m
+              structure can be found in [1mgetcontext[22m(3) and [1msignal[22m(7).  Commonly, the
+              handler function doesn't make any use of the third argument.
+
+       The [4msiginfo_t[24m data type is a structure with the following fields:
+
+           siginfo_t {
+               int      si_signo;     /* Signal number */
+               int      si_errno;     /* An errno value */
+               int      si_code;      /* Signal code */
+               int      si_trapno;    /* Trap number that caused
+                                         hardware-generated signal
+                                         (unused on most architectures) */
+               pid_t    si_pid;       /* Sending process ID */
+               uid_t    si_uid;       /* Real user ID of sending process */
+               int      si_status;    /* Exit value or signal */
+               clock_t  si_utime;     /* User time consumed */
+               clock_t  si_stime;     /* System time consumed */
+               union sigval si_value; /* Signal value */
+               int      si_int;       /* POSIX.1b signal */
+               void    *si_ptr;       /* POSIX.1b signal */
+               int      si_overrun;   /* Timer overrun count;
+                                         POSIX.1b timers */
+               int      si_timerid;   /* Timer ID; POSIX.1b timers */
+               void    *si_addr;      /* Memory location which caused fault */
+               long     si_band;      /* Band event (was [4mint[24m in
+                                         glibc 2.3.2 and earlier) */
+               int      si_fd;        /* File descriptor */
+               short    si_addr_lsb;  /* Least significant bit of address
+                                         (since Linux 2.6.32) */
+               void    *si_lower;     /* Lower bound when address violation
+                                         occurred (since Linux 3.19) */
+               void    *si_upper;     /* Upper bound when address violation
+                                         occurred (since Linux 3.19) */
+               int      si_pkey;      /* Protection key on PTE that caused
+                                         fault (since Linux 4.6) */
+               void    *si_call_addr; /* Address of system call instruction
+                                         (since Linux 3.5) */
+               int      si_syscall;   /* Number of attempted system call
+                                         (since Linux 3.5) */
+               unsigned int si_arch;  /* Architecture of attempted system call
+                                         (since Linux 3.5) */
+           }
+
+       [4msi_signo[24m, [4msi_errno[24m and [4msi_code[24m are defined for all  signals.   ([4msi_errno[24m  is
+       generally  unused on Linux.)  The rest of the struct may be a union, so that
+       one should read only the fields that are meaningful for the given signal:
+
+       •  Signals sent with [1mkill[22m(2) and [1msigqueue[22m(3) fill in [4msi_pid[24m and [4msi_uid[24m.   In
+          addition,  signals  sent  with [1msigqueue[22m(3) fill in [4msi_int[24m and [4msi_ptr[24m with
+          the values specified by the sender of the  signal;  see  [1msigqueue[22m(3)  for
+          more details.
+
+       •  Signals  sent by POSIX.1b timers (since Linux 2.6) fill in [4msi_overrun[24m and
+          [4msi_timerid[24m.  The [4msi_timerid[24m field is an internal ID used by the kernel to
+          identify the timer; it is not the  same  as  the  timer  ID  returned  by
+          [1mtimer_create[22m(2).   The  [4msi_overrun[24m field is the timer overrun count; this
+          is the same information as is obtained by a call to  [1mtimer_getoverrun[22m(2).
+          These fields are nonstandard Linux extensions.
+
+       •  Signals  sent  for  message  queue  notification  (see the description of
+          [1mSIGEV_SIGNAL [22min [1mmq_notify[22m(3)) fill in [4msi_int[24m/[4msi_ptr[24m, with the [4msigev_value[0m
+          supplied to [1mmq_notify[22m(3); [4msi_pid[24m, with the  process  ID  of  the  message
+          sender; and [4msi_uid[24m, with the real user ID of the message sender.
+
+       •  [1mSIGCHLD  [22mfills in [4msi_pid[24m, [4msi_uid[24m, [4msi_status[24m, [4msi_utime[24m, and [4msi_stime[24m, pro‐
+          viding information about the child.  The [4msi_pid[24m field is the  process  ID
+          of  the  child;  [4msi_uid[24m is the child's real user ID.  The [4msi_status[24m field
+          contains the exit status of the child (if [4msi_code[24m is [1mCLD_EXITED[22m), or  the
+          signal  number that caused the process to change state.  The [4msi_utime[24m and
+          [4msi_stime[24m contain the user and system CPU time used by the child  process;
+          these fields do not include the times used by waited-for children (unlike
+          [1mgetrusage[22m(2)  and  [1mtimes[22m(2)).   Up  to Linux 2.6, and since Linux 2.6.27,
+          these fields report CPU time in units of [4msysconf(_SC_CLK_TCK)[24m.  In  Linux
+          2.6  kernels  before Linux 2.6.27, a bug meant that these fields reported
+          time in units of the (configurable) system jiffy (see [1mtime[22m(7)).
+
+       •  [1mSIGILL[22m, [1mSIGFPE[22m, [1mSIGSEGV[22m, [1mSIGBUS[22m, and [1mSIGTRAP [22mfill in [4msi_addr[24m with the ad‐
+          dress of the fault.  On some architectures, these signals  also  fill  in
+          the [4msi_trapno[24m field.
+
+          Some  suberrors of [1mSIGBUS[22m, in particular [1mBUS_MCEERR_AO [22mand [1mBUS_MCEERR_AR[22m,
+          also fill in [4msi_addr_lsb[24m.  This field indicates the least significant bit
+          of the reported address and therefore the extent of the corruption.   For
+          example,   if   a   full   page   was   corrupted,  [4msi_addr_lsb[24m  contains
+          [4mlog2(sysconf(_SC_PAGESIZE))[24m.  When [1mSIGTRAP [22mis delivered in response to  a
+          [1mptrace[22m(2)  event (PTRACE_EVENT_foo), [4msi_addr[24m is not populated, but [4msi_pid[0m
+          and [4msi_uid[24m are populated with the respective process ID and user  ID  re‐
+          sponsible for delivering the trap.  In the case of [1mseccomp[22m(2), the tracee
+          will  be shown as delivering the event.  [1mBUS_MCEERR_* [22mand [4msi_addr_lsb[24m are
+          Linux-specific extensions.
+
+          The [1mSEGV_BNDERR [22msuberror of [1mSIGSEGV [22mpopulates [4msi_lower[24m and [4msi_upper[24m.
+
+          The [1mSEGV_PKUERR [22msuberror of [1mSIGSEGV [22mpopulates [4msi_pkey[24m.
+
+       •  [1mSIGIO[22m/[1mSIGPOLL [22m(the two names are synonyms on Linux) fills in [4msi_band[24m  and
+          [4msi_fd[24m.  The [4msi_band[24m event is a bit mask containing the same values as are
+          filled  in  the  [4mrevents[24m field by [1mpoll[22m(2).  The [4msi_fd[24m field indicates the
+          file descriptor for which the I/O event occurred;  for  further  details,
+          see the description of [1mF_SETSIG [22min [1mfcntl[22m(2).
+
+       •  [1mSIGSYS[22m,  generated  (since  Linux 3.5) when a seccomp filter returns [1mSEC‐[0m
+          [1mCOMP_RET_TRAP[22m, fills in [4msi_call_addr[24m, [4msi_syscall[24m, [4msi_arch[24m, [4msi_errno[24m,  and
+          other fields as described in [1mseccomp[22m(2).
+
+   [1mThe si_code field[0m
+       The  [4msi_code[24m field inside the [4msiginfo_t[24m argument that is passed to a [1mSA_SIG‐[0m
+       [1mINFO [22msignal handler is a value (not a bit mask) indicating why  this  signal
+       was  sent.  For a [1mptrace[22m(2) event, [4msi_code[24m will contain [1mSIGTRAP [22mand have the
+       ptrace event in the high byte:
+
+           (SIGTRAP | PTRACE_EVENT_foo << 8).
+
+       For a non-[1mptrace[22m(2) event, the values that can appear  in  [4msi_code[24m  are  de‐
+       scribed in the remainder of this section.  Since glibc 2.20, the definitions
+       of  most  of  these symbols are obtained from [4m<signal.h>[24m by defining feature
+       test macros (before including [4many[24m header file) as follows:
+
+       •  [1m_XOPEN_SOURCE [22mwith the value 500 or greater;
+
+       •  [1m_XOPEN_SOURCE [22mand [1m_XOPEN_SOURCE_EXTENDED[22m; or
+
+       •  [1m_POSIX_C_SOURCE [22mwith the value 200809L or greater.
+
+       For the [1mTRAP_* [22mconstants, the symbol definitions are provided  only  in  the
+       first two cases.  Before glibc 2.20, no feature test macros were required to
+       obtain these symbols.
+
+       For  a  regular  signal,  the  following  list shows the values which can be
+       placed in [4msi_code[24m for any signal, along with the reason that the signal  was
+       generated.
+
+           [1mSI_USER[0m
+                  [1mkill[22m(2).
+
+           [1mSI_KERNEL[0m
+                  Sent by the kernel.
+
+           [1mSI_QUEUE[0m
+                  [1msigqueue[22m(3).
+
+           [1mSI_TIMER[0m
+                  POSIX timer expired.
+
+           [1mSI_MESGQ [22m(since Linux 2.6.6)
+                  POSIX message queue state changed; see [1mmq_notify[22m(3).
+
+           [1mSI_ASYNCIO[0m
+                  AIO completed.
+
+           [1mSI_SIGIO[0m
+                  Queued  [1mSIGIO  [22m(only  up  to Linux 2.2; from Linux 2.4 onward [1mSI‐[0m
+                  [1mGIO[22m/[1mSIGPOLL [22mfills in [4msi_code[24m as described below).
+
+           [1mSI_TKILL [22m(since Linux 2.4.19)
+                  [1mtkill[22m(2) or [1mtgkill[22m(2).
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGILL [22msignal:
+
+           [1mILL_ILLOPC[0m
+                  Illegal opcode.
+
+           [1mILL_ILLOPN[0m
+                  Illegal operand.
+
+           [1mILL_ILLADR[0m
+                  Illegal addressing mode.
+
+           [1mILL_ILLTRP[0m
+                  Illegal trap.
+
+           [1mILL_PRVOPC[0m
+                  Privileged opcode.
+
+           [1mILL_PRVREG[0m
+                  Privileged register.
+
+           [1mILL_COPROC[0m
+                  Coprocessor error.
+
+           [1mILL_BADSTK[0m
+                  Internal stack error.
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGFPE [22msignal:
+
+           [1mFPE_INTDIV[0m
+                  Integer divide by zero.
+
+           [1mFPE_INTOVF[0m
+                  Integer overflow.
+
+           [1mFPE_FLTDIV[0m
+                  Floating-point divide by zero.
+
+           [1mFPE_FLTOVF[0m
+                  Floating-point overflow.
+
+           [1mFPE_FLTUND[0m
+                  Floating-point underflow.
+
+           [1mFPE_FLTRES[0m
+                  Floating-point inexact result.
+
+           [1mFPE_FLTINV[0m
+                  Floating-point invalid operation.
+
+           [1mFPE_FLTSUB[0m
+                  Subscript out of range.
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGSEGV [22msignal:
+
+           [1mSEGV_MAPERR[0m
+                  Address not mapped to object.
+
+           [1mSEGV_ACCERR[0m
+                  Invalid permissions for mapped object.
+
+           [1mSEGV_BNDERR [22m(since Linux 3.19)
+                  Failed address bound checks.
+
+           [1mSEGV_PKUERR [22m(since Linux 4.6)
+                  Access was denied by memory protection keys.  See [1mpkeys[22m(7).   The
+                  protection  key  which  applied  to  this access is available via
+                  [4msi_pkey[24m.
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGBUS [22msignal:
+
+           [1mBUS_ADRALN[0m
+                  Invalid address alignment.
+
+           [1mBUS_ADRERR[0m
+                  Nonexistent physical address.
+
+           [1mBUS_OBJERR[0m
+                  Object-specific hardware error.
+
+           [1mBUS_MCEERR_AR [22m(since Linux 2.6.32)
+                  Hardware memory error consumed on a  machine  check;  action  re‐
+                  quired.
+
+           [1mBUS_MCEERR_AO [22m(since Linux 2.6.32)
+                  Hardware  memory  error detected in process but not consumed; ac‐
+                  tion optional.
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGTRAP [22msignal:
+
+           [1mTRAP_BRKPT[0m
+                  Process breakpoint.
+
+           [1mTRAP_TRACE[0m
+                  Process trace trap.
+
+           [1mTRAP_BRANCH [22m(since Linux 2.4, IA64 only)
+                  Process taken branch trap.
+
+           [1mTRAP_HWBKPT [22m(since Linux 2.4, IA64 only)
+                  Hardware breakpoint/watchpoint.
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGCHLD [22msignal:
+
+           [1mCLD_EXITED[0m
+                  Child has exited.
+
+           [1mCLD_KILLED[0m
+                  Child was killed.
+
+           [1mCLD_DUMPED[0m
+                  Child terminated abnormally.
+
+           [1mCLD_TRAPPED[0m
+                  Traced child has trapped.
+
+           [1mCLD_STOPPED[0m
+                  Child has stopped.
+
+           [1mCLD_CONTINUED [22m(since Linux 2.6.9)
+                  Stopped child has continued.
+
+       The following values can be placed in [4msi_code[24m for a [1mSIGIO[22m/[1mSIGPOLL [22msignal:
+
+           [1mPOLL_IN[0m
+                  Data input available.
+
+           [1mPOLL_OUT[0m
+                  Output buffers available.
+
+           [1mPOLL_MSG[0m
+                  Input message available.
+
+           [1mPOLL_ERR[0m
+                  I/O error.
+
+           [1mPOLL_PRI[0m
+                  High priority input available.
+
+           [1mPOLL_HUP[0m
+                  Device disconnected.
+
+       The following value can be placed in [4msi_code[24m for a [1mSIGSYS [22msignal:
+
+           [1mSYS_SECCOMP [22m(since Linux 3.5)
+                  Triggered by a [1mseccomp[22m(2) filter rule.
+
+   [1mDynamically probing for flag bit support[0m
+       The [1msigaction[22m() call on Linux accepts  unknown  bits  set  in  [4mact->sa_flags[0m
+       without  error.  The behavior of the kernel starting with Linux 5.11 is that
+       a second [1msigaction[22m() will clear unknown bits  from  [4moldact->sa_flags[24m.   How‐
+       ever,  historically,  a  second [1msigaction[22m() call would typically leave those
+       bits set in [4moldact->sa_flags[24m.
+
+       This means that support for new flags cannot be detected simply  by  testing
+       for a flag in [4msa_flags[24m, and a program must test that [1mSA_UNSUPPORTED [22mhas been
+       cleared before relying on the contents of [4msa_flags[24m.
+
+       Since  the  behavior  of  the signal handler cannot be guaranteed unless the
+       check passes, it is wise to either block the affected signal while register‐
+       ing the handler and performing the check in this case, or where this is  not
+       possible,  for  example  if  the  signal is synchronous, to issue the second
+       [1msigaction[22m() in the signal handler itself.
+
+       In kernels that do not support a specific flag, the kernel's behavior is  as
+       if the flag was not set, even if the flag was set in [4mact->sa_flags[24m.
+
+       The  flags  [1mSA_NOCLDSTOP[22m,  [1mSA_NOCLDWAIT[22m, [1mSA_SIGINFO[22m, [1mSA_ONSTACK[22m, [1mSA_RESTART[22m,
+       [1mSA_NODEFER[22m, [1mSA_RESETHAND[22m, and, if defined by the  architecture,  [1mSA_RESTORER[0m
+       may  not  be reliably probed for using this mechanism, because they were in‐
+       troduced before Linux 5.11.  However, in general, programs may  assume  that
+       these  flags  are  supported, since they have all been supported since Linux
+       2.6, which was released in the year 2003.
+
+       See EXAMPLES below for a demonstration of the use of [1mSA_UNSUPPORTED[22m.
+
+[1mRETURN VALUE[0m
+       [1msigaction[22m() returns 0 on success; on error, -1 is returned, and [4merrno[24m is set
+       to indicate the error.
+
+[1mERRORS[0m
+       [1mEFAULT [4m[22mact[24m or [4moldact[24m points to memory which is  not  a  valid  part  of  the
+              process address space.
+
+       [1mEINVAL [22mAn  invalid  signal was specified.  This will also be generated if an
+              attempt is made to change the action for [1mSIGKILL  [22mor  [1mSIGSTOP[22m,  which
+              cannot be caught or ignored.
+
+[1mVERSIONS[0m
+   [1mC library/kernel differences[0m
+       The  glibc  wrapper  function for [1msigaction[22m() gives an error ([1mEINVAL[22m) on at‐
+       tempts to change the disposition of the two real-time  signals  used  inter‐
+       nally by the NPTL threading implementation.  See [1mnptl[22m(7) for details.
+
+       On  architectures  where the signal trampoline resides in the C library, the
+       glibc wrapper function for [1msigaction[22m() places the address of the  trampoline
+       code  in  the  [4mact.sa_restorer[24m  field  and  sets the [1mSA_RESTORER [22mflag in the
+       [4mact.sa_flags[24m field.  See [1msigreturn[22m(2).
+
+       The original Linux system call was named [1msigaction[22m().  However, with the ad‐
+       dition of real-time signals in Linux 2.2, the  fixed-size,  32-bit  [4msigset_t[0m
+       type  supported  by  that system call was no longer fit for purpose.  Conse‐
+       quently, a new system call, [1mrt_sigaction[22m(), was added to support an enlarged
+       [4msigset_t[24m type.  The new system call takes a fourth argument, [4msize_t[24m  [4msigset‐[0m
+       [4msize[24m,  which  specifies  the size in bytes of the signal sets in [4mact.sa_mask[0m
+       and [4moldact.sa_mask[24m.  This argument is currently required to have  the  value
+       [4msizeof(sigset_t)[24m (or the error [1mEINVAL [22mresults).  The glibc [1msigaction[22m() wrap‐
+       per  function  hides  these details from us, transparently calling [1mrt_sigac‐[0m
+       [1mtion[22m() when the kernel provides it.
+
+[1mSTANDARDS[0m
+       POSIX.1-2008.
+
+[1mHISTORY[0m
+       POSIX.1-2001, SVr4.
+
+       POSIX.1-1990  disallowed  setting  the  action  for  [1mSIGCHLD   [22mto   [1mSIG_IGN[22m.
+       POSIX.1-2001  and later allow this possibility, so that ignoring [1mSIGCHLD [22mcan
+       be used to prevent the creation of zombies (see [1mwait[22m(2)).  Nevertheless, the
+       historical BSD and System V behaviors for ignoring [1mSIGCHLD [22mdiffer,  so  that
+       the  only completely portable method of ensuring that terminated children do
+       not become zombies is to catch the [1mSIGCHLD [22msignal and perform a  [1mwait[22m(2)  or
+       similar.
+
+       POSIX.1-1990  specified only [1mSA_NOCLDSTOP[22m.  POSIX.1-2001 added [1mSA_NOCLDWAIT[22m,
+       [1mSA_NODEFER[22m, [1mSA_ONSTACK[22m, [1mSA_RESETHAND[22m, [1mSA_RESTART[22m, and [1mSA_SIGINFO [22mas XSI  ex‐
+       tensions.   POSIX.1-2008  moved  [1mSA_NODEFER[22m,  [1mSA_RESETHAND[22m,  [1mSA_RESTART[22m, and
+       [1mSA_SIGINFO [22mto the base  specifications.   Use  of  these  latter  values  in
+       [4msa_flags[24m may be less portable in applications intended for older UNIX imple‐
+       mentations.
+
+       The [1mSA_RESETHAND [22mflag is compatible with the SVr4 flag of the same name.
+
+       The  [1mSA_NODEFER [22mflag is compatible with the SVr4 flag of the same name under
+       kernels 1.3.9 and later.  On older kernels the Linux implementation  allowed
+       the  receipt  of any signal, not just the one we are installing (effectively
+       overriding any [4msa_mask[24m settings).
+
+[1mNOTES[0m
+       A child created via [1mfork[22m(2) inherits a copy of its parent's signal  disposi‐
+       tions.   During  an [1mexecve[22m(2), the dispositions of handled signals are reset
+       to the default; the dispositions of ignored signals are left unchanged.
+
+       According to POSIX, the behavior of a process is undefined after it  ignores
+       a  [1mSIGFPE[22m,  [1mSIGILL[22m,  or  [1mSIGSEGV [22msignal that was not generated by [1mkill[22m(2) or
+       [1mraise[22m(3).  Integer division by zero has undefined result.  On some architec‐
+       tures it will generate a [1mSIGFPE [22msignal.  (Also dividing  the  most  negative
+       integer  by  -1 may generate [1mSIGFPE[22m.)  Ignoring this signal might lead to an
+       endless loop.
+
+       [1msigaction[22m() can be called with a NULL second argument to query  the  current
+       signal  handler.   It  can  also  be used to check whether a given signal is
+       valid for the current machine by calling it with NULL second and third argu‐
+       ments.
+
+       It is not possible to block  [1mSIGKILL  [22mor  [1mSIGSTOP  [22m(by  specifying  them  in
+       [4msa_mask[24m).  Attempts to do so are silently ignored.
+
+       See [1msigsetops[22m(3) for details on manipulating signal sets.
+
+       See  [1msignal-safety[22m(7) for a list of the async-signal-safe functions that can
+       be safely called inside from inside a signal handler.
+
+   [1mUndocumented[0m
+       Before the introduction of [1mSA_SIGINFO[22m, it was also possible to get some  ad‐
+       ditional  information  about  the  signal.   This  was  done by providing an
+       [4msa_handler[24m signal handler with a second argument of type [4mstruct[24m  [4msigcontext[24m,
+       which  is  the  same  structure as the one that is passed in the [4muc_mcontext[0m
+       field of the [4mucontext[24m structure that is passed (via a pointer) in the  third
+       argument of the [4msa_sigaction[24m handler.  See the relevant Linux kernel sources
+       for details.  This use is obsolete now.
+
+[1mBUGS[0m
+       When  delivering a signal with a [1mSA_SIGINFO [22mhandler, the kernel does not al‐
+       ways provide meaningful values for all of the fields of the  [4msiginfo_t[24m  that
+       are relevant for that signal.
+
+       Up to and including Linux 2.6.13, specifying [1mSA_NODEFER [22min [4msa_flags[24m prevents
+       not only the delivered signal from being masked during execution of the han‐
+       dler,  but  also  the  signals  specified in [4msa_mask[24m.  This bug was fixed in
+       Linux 2.6.14.
+
+[1mEXAMPLES[0m
+       See [1mmprotect[22m(2).
+
+   [1mProbing for flag support[0m
+       The following example program  exits  with  status  [1mEXIT_SUCCESS  [22mif  [1mSA_EX‐[0m
+       [1mPOSE_TAGBITS [22mis determined to be supported, and [1mEXIT_FAILURE [22motherwise.
+
+       #include <signal.h>
+       #include <stdio.h>
+       #include <stdlib.h>
+       #include <unistd.h>
+
+       void
+       handler(int signo, siginfo_t *info, void *context)
+       {
+           struct sigaction oldact;
+
+           if (sigaction(SIGSEGV, NULL, &oldact) == -1
+               || (oldact.sa_flags & SA_UNSUPPORTED)
+               || !(oldact.sa_flags & SA_EXPOSE_TAGBITS))
+           {
+               _exit(EXIT_FAILURE);
+           }
+           _exit(EXIT_SUCCESS);
+       }
+
+       int
+       main(void)
+       {
+           struct sigaction act = { 0 };
+
+           act.sa_flags = SA_SIGINFO | SA_UNSUPPORTED | SA_EXPOSE_TAGBITS;
+           act.sa_sigaction = &handler;
+           if (sigaction(SIGSEGV, &act, NULL) == -1) {
+               perror("sigaction");
+               exit(EXIT_FAILURE);
+           }
+
+           raise(SIGSEGV);
+       }
+
+[1mSEE ALSO[0m
+       [1mkill[22m(1),  [1mkill[22m(2),  [1mpause[22m(2), [1mpidfd_send_signal[22m(2), [1mrestart_syscall[22m(2), [1msec‐[0m
+       [1mcomp[22m(2), [1msigaltstack[22m(2),  [1msignal[22m(2),  [1msignalfd[22m(2),  [1msigpending[22m(2),  [1msigproc‐[0m
+       [1mmask[22m(2),  [1msigreturn[22m(2),  [1msigsuspend[22m(2), [1mwait[22m(2), [1mkillpg[22m(3), [1mraise[22m(3), [1msigin‐[0m
+       [1mterrupt[22m(3), [1msigqueue[22m(3), [1msigsetops[22m(3), [1msigvec[22m(3), [1mcore[22m(5), [1msignal[22m(7)
+
+Linux man-pages 6.9.1                2024-05-02                        [4msigaction[24m(2)

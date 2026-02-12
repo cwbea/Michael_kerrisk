@@ -1,0 +1,2 @@
+#!/bin/sh/sh
+echo "Hello from dir2/xyz"

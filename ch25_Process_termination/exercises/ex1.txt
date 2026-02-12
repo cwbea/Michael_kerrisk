@@ -1,0 +1,15 @@
+The exit() function takes an int argument.
+
+Only the lowest 8 bits (the least significant byte) of that argument are
+ stored in the child’s exit status.
+
+This is because the exit status is defined as a value from 0 to 255.
+
+. Convert -1 to 8 bits
+
+In C, -1 in two’s complement is represented as all bits set (e.g. 0xFFFFFFFF on 32-bit).
+
+The lowest 8 bits are 0xFF (which is decimal 255).
+
+Hence,
+If a child calls exit(-1), the parent sees an exit status of 255

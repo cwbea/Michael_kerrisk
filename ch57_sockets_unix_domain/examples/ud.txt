@@ -1,0 +1,29 @@
+udp common header steps
+#define BUF_SIZE //max size of msgs exchged btw client and server
+#define SV_SOCK_PATH "/../..."
+
+udp datagram server steps
+setup signal handler
+create a unix domain data socket
+remove pre-existing socket file
+initialize server address structure
+bind socket to the well-known address
+infinite loop
+	-receive msg and capture client's addr (recvfrom())
+	-process msg as u like []
+	- send msg back to client using sendto()
+	
+	
+udp datagram client steps
+create the client socket
+initialize client addr structure
+create unique pathname using PID
+bind client socket to this unique address
+construct server's well known address
+copy the server's well-known pathname
+for loop
+	send msg to server using sendto()
+	receive response from server using recvfrom
+	display response 
+cleanup
+

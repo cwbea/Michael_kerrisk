@@ -1,0 +1,112 @@
+The idea in the question says:
+
+“Instead of holding a dummy write descriptor open, 
+just close and reopen the FIFO whenever read() returns 0 (EOF).”
+
+At first, that sounds simpler, But there’s a subtle race condition 
+that makes this unreliable.
+
+
+The problem: timing between close and reopen
+
+Let’s play out what would happen step by step:
+
+The server has finished reading all data and gets read() == 0.
+→ means no writers are connected (all clients closed their write ends).
+
+The server closes its read descriptor, then tries to reopen:
+
+close(serverFd);
+serverFd = open(SERVER_FIFO, O_RDONLY);
+
+
+But here’s the catch:
+
+The open() for reading blocks until at least one writer opens the FIFO.
+So the server will sleep until the next client starts up.
+
+Suppose now a new client runs, and it does:
+
+open(SERVER_FIFO, O_WRONLY);
+
+this succeeds, because the server is now waiting in its open(O_RDONLY).
+
+Now the server’s open() completes, and the server can read() again.
+
+
+
+this Sounds okay so far — but there's a problem
+
+- The subtle race (lost requests)
+
+Imagine two clients start almost at the same time:
+
+Client A: opens the FIFO and writes a request.
+
+Client B: opens right after and writes its request.
+
+Then both clients close their FIFOs quickly.
+
+Now if the server closes and reopens each time it hits EOF,
+
+here’s what might happen:
+
+The server finishes reading A’s data.
+
+A closes its FIFO.
+
+read() now returns 0 (EOF).
+
+Before the server reopens, client B opens the FIFO, 
+
+writes its data, and closes.
+
+When the server now reopens, there are no writers left, so it blocks.
+
+→ B’s data is never read. It’s lost forever.
+
+This happens because the server wasn’t keeping the FIFO open 
+
+during the small timing gap, so writes from new clients 
+
+had nowhere to go — the kernel discarded them 
+
+because there were no readers.
+
+
+
+Why the dummy write descriptor solves it
+
+Keeping an extra O_WRONLY descriptor open means:
+
+The FIFO always has one writer (the dummy).
+
+So the server’s read() never sees EOF.
+
+The FIFO stays “connected,” so no client’s writes ever get dropped.
+
+The server simply blocks in read() until actual data arrives.
+
+In short:
+
+The dummy write descriptor prevents the FIFO from “disappearing” 
+
+between clients and eliminates the race where a client writes
+
+ before the server reopens.
+
+
+In Summary,
+
+With the close and reopen FIFO on EOF approach
+
+Server may miss client writes between close and reopen
+
+pointing to "race condition" -> lost requests
+
+
+With the keep dummy write descriptor open approach
+
+server blocks safely waiting for new clients
+
+this is safe and reliable.

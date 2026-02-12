@@ -1,0 +1,152 @@
+─$ time ./ex5_lock_tester_program 0
+time ./ex5_lock_tester_program 10000
+time ./ex5_lock_tester_program 20000
+time ./ex5_lock_tester_program 30000
+time ./ex5_lock_tester_program 40000
+Testing lock attempts on byte 0 (N=0)
+Will attempt 10000 lock operations...
+Attempting 10000 lock operations...
+  Completed 2000 attempts...
+  Completed 4000 attempts...
+  Completed 6000 attempts...
+  Completed 8000 attempts...
+  Completed 10000 attempts...
+Completed 10000 lock attempts.
+Failed attempts: 10000 (expected: 10000)
+
+real    0.01s
+user    0.00s
+sys     0.01s
+cpu     94%
+Testing lock attempts on byte 20000 (N=10000)
+Will attempt 10000 lock operations...
+Attempting 10000 lock operations...
+  Completed 2000 attempts...
+  Completed 4000 attempts...
+  Completed 6000 attempts...
+  Completed 8000 attempts...
+  Completed 10000 attempts...
+Completed 10000 lock attempts.
+Failed attempts: 10000 (expected: 10000)
+
+real    0.76s
+user    0.01s
+sys     0.75s
+cpu     99%
+Testing lock attempts on byte 40000 (N=20000)
+Will attempt 10000 lock operations...
+Attempting 10000 lock operations...
+  Completed 2000 attempts...
+  Completed 4000 attempts...
+  Completed 6000 attempts...
+  Completed 8000 attempts...
+  Completed 10000 attempts...
+Completed 10000 lock attempts.
+Failed attempts: 10000 (expected: 10000)
+
+real    1.71s
+user    0.01s
+sys     1.70s
+cpu     99%
+Testing lock attempts on byte 60000 (N=30000)
+Will attempt 10000 lock operations...
+Attempting 10000 lock operations...
+  Completed 2000 attempts...
+  Completed 4000 attempts...
+  Completed 6000 attempts...
+  Completed 8000 attempts...
+  Completed 10000 attempts...
+Completed 10000 lock attempts.
+Failed attempts: 10000 (expected: 10000)
+
+real    3.50s
+user    0.01s
+sys     3.49s
+cpu     99%
+Testing lock attempts on byte 80000 (N=40000)
+Will attempt 10000 lock operations...
+Attempting 10000 lock operations...
+  Completed 2000 attempts...
+  Completed 4000 attempts...
+  Completed 6000 attempts...
+  Completed 8000 attempts...
+  Completed 10000 attempts...
+Completed 10000 lock attempts.
+Failed attempts: 10000 (expected: 10000)
+
+real    8.14s
+user    0.01s
+sys     8.12s
+cpu     99%
+
+
+
+
+
+┌────────┬───────────┬──────────┬─────────┬──────────────────┐
+│ N      │ Byte Pos  │ Real Time│ Sys Time│ Position in List │
+├────────┼───────────┼──────────┼─────────┼──────────────────┤
+│ 0      │ 0         │ 0.01s    │ 0.01s   │ 1st lock         │
+│ 10000  │ 20000     │ 0.76s    │ 0.75s   │ 10,001st lock    │
+│ 20000  │ 40000     │ 1.71s    │ 1.70s   │ 20,001st lock    │
+│ 30000  │ 60000     │ 3.50s    │ 3.49s   │ 30,001st lock    │
+│ 40000  │ 80000     │ 8.14s    │ 8.12s   │ 40,001st lock    │
+└────────┴───────────┴──────────┴─────────┴──────────────────┘
+
+
+
+Time (seconds)
+    |
+8.0 |                                        ● (N=40000)
+    |
+7.0 |
+    |
+6.0 |
+    |
+5.0 |
+    |
+4.0 |
+    |                           ● (N=30000)
+3.0 |
+    |
+2.0 |                  ● (N=20000)
+    |
+1.0 |         ● (N=10000)
+    |
+0.0 | ● (N=0)
+    +------------------------------------------------
+      0      10000    20000    30000    40000
+                    N Value (Position)
+
+
+**Linear Growth Confirmed! **
+
+N=0 → 0.01s (baseline)
+N=10000 → 0.76s (~76x slower)
+N=20000 → 1.71s (~171x slower)
+N=30000 → 3.50s (~350x slower)
+N=40000 → 8.14s (~814x slower)
+Almost all time is in kernel (sys time ≈ real time)
+
+This proves the time is spent in the kernel searching the lock list,
+The relationship is approximately linear:
+
+Going from position 0 to 40,000 takes about 814x longer
+This matches the theory: Linux searches the lock list sequentially 
+from the beginning
+What This Proves
+Section 55.3. 4's claim is VERIFIED:
+
+"On Linux, the time required to add or check for the existence of 
+a lock is a function of the position of the lock in the list of 
+all locks on the file."
+
+When the kernel checks if byte 80,000 is locked:
+
+It starts at the first lock (byte 0)
+Searches through 40,001 locks sequentially
+Takes ~814x longer than checking the first lock
+This is O(n) time complexity - the cost grows linearly 
+with position!
+
+

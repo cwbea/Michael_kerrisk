@@ -1,0 +1,17 @@
+so basically what happens in the server , is 
+the server opens/CREATE its message queue in RDONLY mode, recieves request from clients in the server message queue, OPENS the clients message queue and then sends  a response to the clients message queue.
+
+so what happens in the client program is each client CREATES its on message queue.,. in RDONLY mode,  prepares request, OPENS server messge queue in O_WRONLY mode, sends a request message and recieves a response via its client's message queue/
+
+
+
+CLIENT → writes to → SERVER'S QUEUE (/seqnum_sv) → SERVER reads
+                              ↓
+SERVER → writes to → CLIENT'S QUEUE (/seqnum_cl_PID) → CLIENT reads
+
+Each direction has its own queue! This is why there's no blocking/deadlock issue.
+
+
+Queue Name WhoCreates	Mode                Purpose         Who/       Reads   Writes
+/seqnum_sv  Server  O_CREAT | O_RDONLY	Server receives requests	Server	Clients
+/seqnum_cl_PID Client O_CREAT | O_RDONLY Client receives responses	Client	Server

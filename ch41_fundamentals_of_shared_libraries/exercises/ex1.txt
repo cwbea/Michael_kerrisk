@@ -1,0 +1,5 @@
+└─$ ls -lh hello_dynamic hello_static                 
+-rwxrwxr-x 1 cwbea cwbea  16K Oct 12 17:57 hello_dynamic
+-rwxrwxr-x 1 cwbea cwbea 737K Oct 12 17:58 hello_static
+
+hello_static is much larger beecause it contains the linked libc code.

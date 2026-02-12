@@ -1,0 +1,254 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+#define SOCKNAME "/tmp/mysock"
+#define BACKLOG 5 	//max pending connections
+#define BUF_SIZE 256
+
+void errExit(const char *msg)
+{
+	perror(msg);
+	exit(EXIT_FAILURE);
+}
+
+int main()
+{
+	int sfd;		//socket file descriptor
+	struct sockaddr_un addr; //UNIX domain socket address structure
+	int cfd;		//client file descriptor
+	char buf[BUF_SIZE];	//buffer for reading and writing data
+	ssize_t numRead; 	//number of bytes read
+
+	//create the socket
+	sfd = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (sfd == -1)
+		errExit("socket");
+
+	//remove any existing socket file to avoid Address already in use
+	unlink(SOCKNAME);
+
+	//initialize the address structure
+	memset(&addr, 0, sizeof(struct sockaddr_un));
+	addr.sun_family = AF_UNIX;
+	strncpy(addr.sun_path, SOCKNAME, sizeof(addr.sun_path) - 1);
+
+	printf("Step 1 Complete: Socket created and configured\n");
+
+	//bind the socket to the address and start listening 
+	if (bind(sfd, (struct sockaddr *)&addr, sizeof(struct sockaddr_un)) == -1)
+		errExit("bind");
+
+	printf("Socket bound to %s\n", SOCKNAME);
+
+	if (listen(sfd, BACKLOG) == -1)
+		errExit("listen");
+
+	printf("Step 2 Complete: Listening for connections (backlog: %d)\n", BACKLOG);
+
+	//accept client connection and communicate
+	printf("Step 3: Waiting for client communication...\n");
+
+	cfd = accept(sfd, NULL, NULL);
+	if (cfd == -1)
+		errExit("accept");
+
+	printf("Client connected!\n");
+
+	//read data from client and echo it back
+	while ((numRead = read(cfd, buf, BUF_SIZE)) > 0)
+	{
+		printf("Received %ld bytes: %.*s", numRead, (int)numRead, buf);
+
+		//echo the data back to client
+		if (write(cfd, buf, numRead) != numRead)
+			errExit("write");
+	}
+
+	if (numRead == -1)
+		errExit("read");
+
+	printf("Step 3 Complete: Client disconnected\n");
+
+	//cleanup
+	close(cfd);
+	close(sfd);
+	unlink(SOCKNAME);	//remove socket file
+
+	printf("\n PROGRAM COMPLETELY BUILT! Server terminated successfully.\n");
+
+	exit(EXIT_SUCCESS);
+}
+
+
+
+#include "tlpi_hdr.h"
+
+//print error msg and exit the program
+void errExit(const char *format, ...)
+{
+	va_list args;
+
+	va_start(args, format);
+	vfprintf(stderr, format, args);
+	va_end(args);
+
+	fprintf(stderr, ": %s\n", strerror(errno));
+	exit(EXIT_FAILURE);
+}
+
+//print error msg but don't exit
+void errMsg(const char *format, ...)
+{
+	va_list args;
+	int savedErrno;
+
+	savedErrno = errno;
+
+	va_start(args, format);
+	vfprintf(stderr, format, args);
+	va_end(args);
+
+	fprintf(stderr, ": %s\n", strerror(savedErrno));
+	errno = savedErrno;
+}
+
+//print error msg and exit (without errno)
+void fatal(const char *format, ...)
+{
+	va_list args;
+
+	va_start(args, format);
+	vfprintf(stderr, format, args);
+	va_end(args);
+
+	fprintf(stderr, "\n");
+	exit(EXIT_FAILURE);
+}
+#include "us_xfr.h"
+
+
+int main(int argc, char *argv[])
+{
+	struct sockaddr_un addr;
+	int sfd;	//client socket
+	ssize_t numRead;
+	char buf[BUF_SIZE];
+
+	sfd = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (sfd == -1)
+		errExit("socket");
+
+	//construct server address and connect to the SERVER
+	memset(&addr, 0, sizeof(struct sockaddr_un));
+	addr.sun_family = AF_UNIX;
+	strncpy(addr.sun_path, SV_SOCK_PATH, sizeof(addr.sun_path) - 1);
+
+	if (connect(sfd, (struct sockaddr *)&addr, sizeof(struct sockaddr_un)) == -1)
+		errExit("connect");
+
+	printf("Client connected to server at %s\n", SV_SOCK_PATH);
+	printf("Type your message (Ctrl+D to end):\n\n");
+
+	//loop from stdin and write to socket
+	while ((numRead = read(STDIN_FILENO, buf, BUF_SIZE)) > 0)
+	{
+		//send the data to the server through the socket
+		if (write(sfd, buf, numRead) != numRead)
+			fatal("partial/failed write");
+
+		printf("  Sent %ld bytes to server\n", (long) numRead);
+	}
+
+	if (numRead == -1)
+		errExit("read");
+
+	if (close(sfd) == -1)
+		errExit("close");
+
+	printf("Socket closed\n");
+	printf("Client terminated successfully!\n");
+
+	exit(EXIT_SUCCESS);
+}
+
+
+
+
+#include "us_xfr.h"
+
+#define BACKLOG 5	//max pending connections in queue
+
+int main(int argc, char *argv[])
+{
+	struct sockaddr_un addr;
+	int sfd;
+	int cfd;	//socket for communicating with one connected client
+	ssize_t numRead;
+	char buf[BUF_SIZE];
+
+	//create the UNIX domain socket
+	sfd = socket(AF_UNIX, SOCK_STREAM, 0);
+	if (sfd == -1)
+		errExit("socket");
+
+	//remove any pre-existing socket file
+	if (remove(SV_SOCK_PATH) == -1 && errno != ENOENT)
+		errExit("remove-%s", SV_SOCK_PATH);
+
+	//initialize the socket address structure
+	memset(&addr, 0, sizeof(struct sockaddr_un));
+	addr.sun_family = AF_UNIX;
+	strncpy(addr.sun_path, SV_SOCK_PATH, sizeof(addr.sun_path) - 1);
+
+	if (bind(sfd, (struct sockaddr *)&addr, sizeof(struct sockaddr_un)) == -1)
+		errExit("bind");
+
+	printf("Socket bound to %s\n", SV_SOCK_PATH);
+
+	//mark socket as passive (ready to accept connections)
+	if (listen(sfd, BACKLOG) == -1)
+		errExit("listen");
+
+	printf("Server listening for connections (backlog=%d)\n", BACKLOG);
+	printf("	Server is ready and waiting for clients....\n");
+
+	//accpet and handle client connections in an infinite loop
+	//infinite loop - handle clients iteratively (one at a time)
+	for (;;)
+	{
+		//accepts a connection from the queue
+		//this BLOCKS until a client connects
+		cfd = accept(sfd, NULL, NULL);
+		if (cfd == -1)
+			errExit("accept");
+
+		printf("Client connected! (fd=%d)\n", cfd);
+
+		//transfer data from client socket to stdout until EOF
+		while ((numRead = read(cfd, buf, BUF_SIZE)) > 0)
+		{
+			printf("	Received %ld bytes\n", (long) numRead);
+
+			if (write(STDOUT_FILENO, buf, numRead) != numRead)
+				fatal("partial/failed write");
+		}
+
+		if (numRead == -1)
+			errExit("read");
+
+		printf("Client disconnected (EOF received)\n\n");
+
+		if (close(cfd) == -1)
+			errMsg("close");
+	}
+
+
+	return 0;  //never executes 
+}
+
+
+

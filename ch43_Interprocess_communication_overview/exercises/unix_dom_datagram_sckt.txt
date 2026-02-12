@@ -1,0 +1,7 @@
+1.Parse cmd line arguments
+2. Create a unix domain datagram socket
+3. Split into parent and child process
+4. Child sends Data blocks
+5. Parent receives data and meausure time
+6. Compute and print bandwidth
+

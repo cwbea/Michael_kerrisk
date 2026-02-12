@@ -1,0 +1,228 @@
+./ex6_test_lock_starvation          
+File Locking Starvation and Priority Tests
+===========================================
+Test file: lockfile.dat
+Lock duration: 2 seconds
+
+=============================================
+TEST 1: Write Lock starvation by Read Locks
+=============================================
+Expected: Reader processes may starve the writer
+Pattern: R1 holds lock, W1 waits, R2,R3,R4 request locks
+
+[08:41:34] PID 9424 (READER-1): Requesting lock...
+[08:41:34] PID 9424 (READER-1): *** ACQUIRED LOCK ***
+[08:41:35] PID 9425 (WRITER-1): Requesting lock...
+[08:41:36] PID 9426 (READER-2): Requesting lock...
+[08:41:36] PID 9424 (READER-1): Released lock
+[08:41:36] PID 9426 (READER-2): *** ACQUIRED LOCK ***
+[08:41:37] PID 9427 (READER-3): Requesting lock...
+[08:41:37] PID 9427 (READER-3): *** ACQUIRED LOCK ***
+[08:41:38] PID 9428 (READER-4): Requesting lock...
+[08:41:38] PID 9426 (READER-2): Released lock
+[08:41:38] PID 9428 (READER-4): *** ACQUIRED LOCK ***
+[08:41:39] PID 9427 (READER-3): Released lock
+[08:41:40] PID 9425 (WRITER-1): *** ACQUIRED LOCK ***
+[08:41:40] PID 9428 (READER-4): Released lock
+
+ Test 1 complete. Observe if writer was starved readers.
+
+================================================
+TEST 2: No priority Between Readers and Writers
+Expected: Lock grant order is indeterminate (scheduling-dependent
+Pattern: One holder, multiple waiters of both types
+
+[08:41:42] PID 9425 (WRITER-1): Released lock
+[08:41:42] PID 9429 (WRITER-1): Requesting lock...
+[08:41:42] PID 9429 (WRITER-1): *** ACQUIRED LOCK ***
+[08:41:43] PID 9430 (READER-1): Requesting lock...
+[08:41:44] PID 9429 (WRITER-1): Released lock
+[08:41:44] PID 9430 (READER-1): *** ACQUIRED LOCK ***
+[08:41:44] PID 9431 (WRITER-2): Requesting lock...
+[08:41:45] PID 9432 (READER-2): Requesting lock...
+[08:41:45] PID 9432 (READER-2): *** ACQUIRED LOCK ***
+[08:41:46] PID 9430 (READER-1): Released lock
+[08:41:46] PID 9433 (WRITER-3): Requesting lock...
+[08:41:47] PID 9434 (READER-3): Requesting lock...
+[08:41:47] PID 9434 (READER-3): *** ACQUIRED LOCK ***
+[08:41:47] PID 9432 (READER-2): Released lock
+[08:41:49] PID 9431 (WRITER-2): *** ACQUIRED LOCK ***
+[08:41:49] PID 9434 (READER-3): Released lock
+[08:41:51] PID 9431 (WRITER-2): Released lock
+[08:41:51] PID 9433 (WRITER-3): *** ACQUIRED LOCK ***
+
+Test 2 complete. Observe the order locks were granted.
+
+=================================================
+TEST 3: Non-FIFO Lock Granting (Run Multiple Times)
+Expected: Order may vary between runs due to scheduling
+
+
+--- Run 1 ----
+[08:41:53] PID 9433 (WRITER-3): Released lock
+[08:41:53] PID 9435 (WRITER-0): Requesting lock...
+[08:41:53] PID 9435 (WRITER-0): *** ACQUIRED LOCK ***
+[08:41:54] PID 9436 (WRITER-1): Requesting lock...
+[08:41:54] PID 9437 (WRITER-2): Requesting lock...
+[08:41:55] PID 9435 (WRITER-0): Released lock
+[08:41:55] PID 9436 (WRITER-1): *** ACQUIRED LOCK ***
+[08:41:55] PID 9438 (WRITER-3): Requesting lock...
+[08:41:55] PID 9439 (WRITER-4): Requesting lock...
+[08:41:57] PID 9436 (WRITER-1): Released lock
+[08:41:57] PID 9437 (WRITER-2): *** ACQUIRED LOCK ***
+[08:41:59] PID 9437 (WRITER-2): Released lock
+[08:41:59] PID 9438 (WRITER-3): *** ACQUIRED LOCK ***
+[08:42:01] PID 9438 (WRITER-3): Released lock
+[08:42:01] PID 9439 (WRITER-4): *** ACQUIRED LOCK ***
+
+--- Run 2 ----
+[08:42:02] PID 9440 (WRITER-0): Requesting lock...
+[08:42:03] PID 9439 (WRITER-4): Released lock
+[08:42:03] PID 9440 (WRITER-0): *** ACQUIRED LOCK ***
+[08:42:03] PID 9441 (WRITER-1): Requesting lock...
+[08:42:03] PID 9442 (WRITER-2): Requesting lock...
+[08:42:04] PID 9443 (WRITER-3): Requesting lock...
+[08:42:04] PID 9444 (WRITER-4): Requesting lock...
+[08:42:05] PID 9440 (WRITER-0): Released lock
+[08:42:05] PID 9441 (WRITER-1): *** ACQUIRED LOCK ***
+[08:42:07] PID 9441 (WRITER-1): Released lock
+[08:42:07] PID 9442 (WRITER-2): *** ACQUIRED LOCK ***
+[08:42:09] PID 9442 (WRITER-2): Released lock
+[08:42:09] PID 9443 (WRITER-3): *** ACQUIRED LOCK ***
+[08:42:11] PID 9443 (WRITER-3): Released lock
+[08:42:11] PID 9444 (WRITER-4): *** ACQUIRED LOCK ***
+
+--- Run 3 ----
+[08:42:12] PID 9445 (WRITER-0): Requesting lock...
+[08:42:13] PID 9444 (WRITER-4): Released lock
+[08:42:13] PID 9445 (WRITER-0): *** ACQUIRED LOCK ***
+[08:42:13] PID 9446 (WRITER-1): Requesting lock...
+[08:42:13] PID 9447 (WRITER-2): Requesting lock...
+[08:42:14] PID 9448 (WRITER-3): Requesting lock...
+[08:42:14] PID 9449 (WRITER-4): Requesting lock...
+[08:42:15] PID 9445 (WRITER-0): Released lock
+[08:42:15] PID 9446 (WRITER-1): *** ACQUIRED LOCK ***
+[08:42:17] PID 9446 (WRITER-1): Released lock
+[08:42:17] PID 9447 (WRITER-2): *** ACQUIRED LOCK ***
+[08:42:19] PID 9447 (WRITER-2): Released lock
+[08:42:19] PID 9448 (WRITER-3): *** ACQUIRED LOCK ***
+[08:42:21] PID 9448 (WRITER-3): Released lock
+[08:42:21] PID 9449 (WRITER-4): *** ACQUIRED LOCK ***
+./ex6_test_lock_starvation          
+File Locking Starvation and Priority Tests
+===========================================
+Test file: lockfile.dat
+Lock duration: 2 seconds
+
+=============================================
+TEST 1: Write Lock starvation by Read Locks
+=============================================
+Expected: Reader processes may starve the writer
+Pattern: R1 holds lock, W1 waits, R2,R3,R4 request locks
+
+[08:41:34] PID 9424 (READER-1): Requesting lock...
+[08:41:34] PID 9424 (READER-1): *** ACQUIRED LOCK ***
+[08:41:35] PID 9425 (WRITER-1): Requesting lock...
+[08:41:36] PID 9426 (READER-2): Requesting lock...
+[08:41:36] PID 9424 (READER-1): Released lock
+[08:41:36] PID 9426 (READER-2): *** ACQUIRED LOCK ***
+[08:41:37] PID 9427 (READER-3): Requesting lock...
+[08:41:37] PID 9427 (READER-3): *** ACQUIRED LOCK ***
+[08:41:38] PID 9428 (READER-4): Requesting lock...
+[08:41:38] PID 9426 (READER-2): Released lock
+[08:41:38] PID 9428 (READER-4): *** ACQUIRED LOCK ***
+[08:41:39] PID 9427 (READER-3): Released lock
+[08:41:40] PID 9425 (WRITER-1): *** ACQUIRED LOCK ***
+[08:41:40] PID 9428 (READER-4): Released lock
+
+ Test 1 complete. Observe if writer was starved readers.
+
+================================================
+TEST 2: No priority Between Readers and Writers
+Expected: Lock grant order is indeterminate (scheduling-dependent
+Pattern: One holder, multiple waiters of both types
+
+[08:41:42] PID 9425 (WRITER-1): Released lock
+[08:41:42] PID 9429 (WRITER-1): Requesting lock...
+[08:41:42] PID 9429 (WRITER-1): *** ACQUIRED LOCK ***
+[08:41:43] PID 9430 (READER-1): Requesting lock...
+[08:41:44] PID 9429 (WRITER-1): Released lock
+[08:41:44] PID 9430 (READER-1): *** ACQUIRED LOCK ***
+[08:41:44] PID 9431 (WRITER-2): Requesting lock...
+[08:41:45] PID 9432 (READER-2): Requesting lock...
+[08:41:45] PID 9432 (READER-2): *** ACQUIRED LOCK ***
+[08:41:46] PID 9430 (READER-1): Released lock
+[08:41:46] PID 9433 (WRITER-3): Requesting lock...
+[08:41:47] PID 9434 (READER-3): Requesting lock...
+[08:41:47] PID 9434 (READER-3): *** ACQUIRED LOCK ***
+[08:41:47] PID 9432 (READER-2): Released lock
+[08:41:49] PID 9431 (WRITER-2): *** ACQUIRED LOCK ***
+[08:41:49] PID 9434 (READER-3): Released lock
+[08:41:51] PID 9431 (WRITER-2): Released lock
+[08:41:51] PID 9433 (WRITER-3): *** ACQUIRED LOCK ***
+
+Test 2 complete. Observe the order locks were granted.
+
+=================================================
+TEST 3: Non-FIFO Lock Granting (Run Multiple Times)
+Expected: Order may vary between runs due to scheduling
+
+
+--- Run 1 ----
+[08:41:53] PID 9433 (WRITER-3): Released lock
+[08:41:53] PID 9435 (WRITER-0): Requesting lock...
+[08:41:53] PID 9435 (WRITER-0): *** ACQUIRED LOCK ***
+[08:41:54] PID 9436 (WRITER-1): Requesting lock...
+[08:41:54] PID 9437 (WRITER-2): Requesting lock...
+[08:41:55] PID 9435 (WRITER-0): Released lock
+[08:41:55] PID 9436 (WRITER-1): *** ACQUIRED LOCK ***
+[08:41:55] PID 9438 (WRITER-3): Requesting lock...
+[08:41:55] PID 9439 (WRITER-4): Requesting lock...
+[08:41:57] PID 9436 (WRITER-1): Released lock
+[08:41:57] PID 9437 (WRITER-2): *** ACQUIRED LOCK ***
+[08:41:59] PID 9437 (WRITER-2): Released lock
+[08:41:59] PID 9438 (WRITER-3): *** ACQUIRED LOCK ***
+[08:42:01] PID 9438 (WRITER-3): Released lock
+[08:42:01] PID 9439 (WRITER-4): *** ACQUIRED LOCK ***
+
+--- Run 2 ----
+[08:42:02] PID 9440 (WRITER-0): Requesting lock...
+[08:42:03] PID 9439 (WRITER-4): Released lock
+[08:42:03] PID 9440 (WRITER-0): *** ACQUIRED LOCK ***
+[08:42:03] PID 9441 (WRITER-1): Requesting lock...
+[08:42:03] PID 9442 (WRITER-2): Requesting lock...
+[08:42:04] PID 9443 (WRITER-3): Requesting lock...
+[08:42:04] PID 9444 (WRITER-4): Requesting lock...
+[08:42:05] PID 9440 (WRITER-0): Released lock
+[08:42:05] PID 9441 (WRITER-1): *** ACQUIRED LOCK ***
+[08:42:07] PID 9441 (WRITER-1): Released lock
+[08:42:07] PID 9442 (WRITER-2): *** ACQUIRED LOCK ***
+[08:42:09] PID 9442 (WRITER-2): Released lock
+[08:42:09] PID 9443 (WRITER-3): *** ACQUIRED LOCK ***
+[08:42:11] PID 9443 (WRITER-3): Released lock
+[08:42:11] PID 9444 (WRITER-4): *** ACQUIRED LOCK ***
+
+--- Run 3 ----
+[08:42:12] PID 9445 (WRITER-0): Requesting lock...
+[08:42:13] PID 9444 (WRITER-4): Released lock
+[08:42:13] PID 9445 (WRITER-0): *** ACQUIRED LOCK ***
+[08:42:13] PID 9446 (WRITER-1): Requesting lock...
+[08:42:13] PID 9447 (WRITER-2): Requesting lock...
+[08:42:14] PID 9448 (WRITER-3): Requesting lock...
+[08:42:14] PID 9449 (WRITER-4): Requesting lock...
+[08:42:15] PID 9445 (WRITER-0): Released lock
+[08:42:15] PID 9446 (WRITER-1): *** ACQUIRED LOCK ***
+[08:42:17] PID 9446 (WRITER-1): Released lock
+[08:42:17] PID 9447 (WRITER-2): *** ACQUIRED LOCK ***
+[08:42:19] PID 9447 (WRITER-2): Released lock
+[08:42:19] PID 9448 (WRITER-3): *** ACQUIRED LOCK ***
+[08:42:21] PID 9448 (WRITER-3): Released lock
+[08:42:21] PID 9449 (WRITER-4): *** ACQUIRED LOCK ***
+[08:42:23] PID 9449 (WRITER-4): Released lock
+
+Test 3 complete. Compare the order across runs.
+
+==========================================
+All tests complete!
+============================================
+                                                                                               

@@ -1,0 +1,118 @@
+How do the various file systems compare?
+
+Different Linux file systems (e.g., ext2, ext3, ext4, XFS, btrfs) handle directory 
+entries and metadata differently, so performance varies when creating and deleting 
+many small files.
+
+ext2
+
+Very simple file system (no journaling).
+
+Usually faster for raw file creation/deletion because it doesn’t log metadata changes.
+
+But riskier: if the system crashes, you can lose directory structure.
+
+
+ext3 / ext4
+
+Both use journaling (extra writes for reliability).
+
+ext4 is more optimized than ext3 — supports larger directories,
+ better allocation, and delayed allocation (waits before actually writing data).
+
+Slower than ext2 for small-file workloads, but safer.
+
+
+XFS
+
+Designed for very large files and parallel I/O.
+
+Can handle large directories efficiently.
+
+Often slower than ext4 for small files, but scales better as NF grows.
+
+
+btrfs
+
+Copy-on-write design.
+
+Lots of metadata updates, which can slow down small-file creation/deletion.
+
+Stronger for snapshots and big data, weaker for “lots of tiny files.”
+
+ Pattern you’d observe:
+
+For small NF (e.g., 1k files) → differences are tiny.
+
+For large NF (e.g., 20k+) →
+
+ext2 fastest for creation/deletion (no journaling).
+
+ext4 usually better balance (speed + safety).
+
+XFS holds up well as directories grow huge.
+
+btrfs tends to lag behind in this test.
+
+
+
+Do the results change if files are created in increasing numerical
+ order and deleted in the same order?
+
+Yes 
+
+Random order (as in your first test)
+
+Directory lookups are more scattered.
+
+File system spends more time searching/organizing metadata.
+
+Sequential order (x000001, x000002 …)
+
+Directory entries are created in a predictable order.
+
+Lookups and deletions are faster because the file system doesn’t need to jump around as much.
+
+So usually, sequential creation + sequential deletion is faster than 
+random creation + ordered deletion.
+
+
+
+Why does this happen?
+
+Directory indexing: Some file systems (ext4, XFS) use B-trees or hashed 
+indexes to store filenames. Sequential filenames insert neatly, while 
+random ones cause more overhead.
+
+Caching: Sequential names are more cache-friendly → lookups are cheaper.
+
+Fragmentation: Random insertion/deletion may fragment directory entries, slowing things down.
+
+
+
+Do the results vary across file-system types?
+
+Yes:
+
+On ext2/ext3, the impact of sequential vs. random order is 
+stronger because directories are basically just flat lists (slower lookup).
+
+On ext4/XFS, the impact is smaller because of more advanced indexing, but still visible.
+
+On btrfs, metadata overhead makes both random and sequential slower overall, 
+but sequential still wins
+
+
+
+In Conclusion:
+
+ext2 fastest but unsafe.
+
+ext4 best balance.
+
+XFS strong for very large directories.
+
+Sequential creation/deletion beats random order.
+
+Differences are more pronounced on simpler file systems (ext2/ext3) 
+than modern indexed ones (ext4/XFS).

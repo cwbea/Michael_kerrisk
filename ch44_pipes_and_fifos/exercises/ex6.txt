@@ -1,0 +1,13 @@
+DOS attack prevention scheme 
+
+Server protections:
+
+Dummy write descriptor → prevents blocking/EOF issues.
+
+Ignore SIGPIPE → prevents termination on client disconnect.
+
+Validate read/write → prevents processing invalid/malicious requests.
+
+Client protections:
+
+Remove FIFO on exit → prevents accidental DoS or leftover FIFO conflicts

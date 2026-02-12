@@ -1,0 +1,5 @@
+The problem is that threadFunc is given a pointer to a local variable (buf) in main(). 
+
+When main() exits, this local variable goes out of scope, 
+
+leaving the thread with a dangling pointer. This results in undefined behavior.

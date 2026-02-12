@@ -1,0 +1,31 @@
+epoll uses a round-robin approach when returning ready file descriptors. Specifically:
+
+First call: Returns the first ready descriptor from the internal ready list
+Subsequent calls: Returns the next ready descriptor in a circular fashion
+The kernel rotates through all ready descriptors rather than always returning
+the same one. This is because epoll maintains an internal "ready list" and cycles 
+through it, moving returned descriptors to the end of the list after each epoll_wait() call.
+
+Uses
+
+1. Fairness / Starvation Prevention: If epoll always returned the same descriptor first,
+   a high-traffic connection could starve other connections.
+   Round-robin ensures all ready descriptors get attention.
+
+2. Load Balancing: In servers handling many connections, 
+   this ensures work is distributed across all active connections 
+   rather than favoring some over others.
+
+3. Predictable Behavior: Applications can rely on eventually seeing all 
+   ready descriptors even with a small maxevents value.
+
+4. Incremental Processing: Allows processing a few events at a time while 
+   guaranteeing progress on all connections—useful for memory-constrained 
+   situations or when you want to interleave event handling with other work.
+
+5. Avoiding Head-of-Line Blocking: A chatty client can't monopolize the 
+   server's attention at the expense of other clients.
+
+  This is a significant improvement over the older select() and poll() interfaces,
+  which would return all ready descriptors in a fixed order 
+  (typically by file descriptor number), potentially causing starvation issues.

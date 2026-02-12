@@ -1,0 +1,72 @@
+Original program did:
+
+Define one signal: SIGUSR1 (child → parent).
+
+Parent:
+
+Blocked SIGUSR1, installed handler, then used sigsuspend() to wait.
+
+Child:
+
+Did its work, then kill(getppid(), SIGUSR1).
+
+Result → only one-way sync: child notifies parent, parent resumes.
+
+Changes we made for two-way sync:
+
+Added a second signal (SIGUSR2).
+
+Blocked + handled both signals.
+
+Parent sends signal back to child.
+
+Child waits for parent’s signal before continuing
+
+
+DISCUSSION:
+
+1. Added a second synchronization signal
+
+#define SYNC_SIG_CHILD SIGUSR1   /* child → parent */
+#define SYNC_SIG_PARENT SIGUSR2  /* parent → child */
+
+
+So we now have two signals instead of one.
+
+First signal lets parent know child is ready.
+
+Second signal lets child know parent is ready.
+
+2. Configured signal handling for both signals
+
+sigemptyset(&blockMask);
+sigaddset(&blockMask, SYNC_SIG_CHILD);
+sigaddset(&blockMask, SYNC_SIG_PARENT);
+sigprocmask(SIG_BLOCK, &blockMask, &origMask);
+
+
+In the original code, parent only blocked SIGUSR1.
+
+Now we block both SIGUSR1 and SIGUSR2, so both are handled with sigsuspend().
+
+
+3. Child now also waits for parent
+
+printf("Child waiting for parent's signal (SIGUSR2)\n");
+sigsuspend(&emptyMask);
+printf("Child received parent's signal, continuing work...\n");
+
+
+In the original, child never waited — it just signaled parent and continued.
+
+Now child pauses at sigsuspend() until the parent signals back.
+
+4. Parent now signals child
+
+printf("Parent signaling child (SIGUSR2)\n");
+kill(childPid, SYNC_SIG_PARENT);
+
+In the original, parent didn’t send any signal back.
+
+Now, after parent resumes, it sends SIGUSR2 to wake the child.
+

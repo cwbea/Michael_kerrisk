@@ -1,0 +1,6 @@
+1. Generate a unique key for the message queue
+2. create the message queue 
+3. fill the message
+4. send the message to the queue
+5. Receiving the message from the queue
+6. Measure how long the send and receive operation takes

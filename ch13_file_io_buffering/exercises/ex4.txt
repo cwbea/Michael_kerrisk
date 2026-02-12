@@ -1,0 +1,66 @@
+printf() is part of the C standard library (stdio)
+
+It writes to stdout, which is buffered by default.
+
+Buffering depends on the destination:
+
+Terminal (tty): line-buffered (flushes automatically when you print a newline \n or 
+when the buffer is full).
+
+File / pipe / redirection: fully buffered (flushes only when the buffer fills up, 
+or when you call fflush() or the program ends normally).
+
+write() is a system call (unbuffered)
+
+It writes immediately to the file descriptor (STDOUT_FILENO = 1).
+
+No buffering inside the program.
+
+What happens?
+
+Case 1: Output to terminal
+
+printf("If I had more time, \n"); → since there’s a \n, line buffering flushes immediately,
+so it appears on screen.
+
+write() → writes immediately after.
+
+Result:
+
+If I had more time, 
+I would have written you a shorter letter.
+
+
+Case 2: Output redirected to file
+
+printf("If I had more time, \n"); → output goes into the stdio buffer,
+but since it’s fully buffered now, it is not flushed yet.
+
+write() → writes its text directly to the file.
+
+Program ends → buffer from printf() gets flushed at exit.
+
+Depending on buffering and flush timing, the order can appear swapped in the file.
+
+You might see:
+
+I would have written you a shorter letter.
+If I had more time, 
+
+
+instead of the "expected" order.
+
+Why does it differ?
+
+Because printf() uses buffered I/O, which may delay actual writing.
+
+write() bypasses buffering, so its output might reach the destination earlier.
+
+The behavior depends on whether stdout is line-buffered (terminal) or fully buffered (file).
+
+If you want consistent order, you can flush manually:
+
+printf("If I had more time, \n");
+fflush(stdout);   // force buffered output to appear before write()
+write(STDOUT_FILENO, "I would have written you a shorter letter.\n", 43);
+

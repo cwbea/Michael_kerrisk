@@ -1,0 +1,48 @@
+
+TEST  - record locking starvation for writers
+
+terminal 1
+└─$ ./ex7_i_fcntl_locking lockfile.dat
+Enter ? for help
+PID=10256> w r 0 0
+[PID=10256] got lock
+PID=10256> w u 0 0
+[PID=10256] unlocked
+PID=10256> ^C
+
+terminal 2 
+└─$ ./ex7_i_fcntl_locking lockfile.dat
+Enter ? for help
+PID=10257> w w 0 0
+
+
+terminal 3
+└─$ ./ex7_i_fcntl_locking lockfile.dat
+Enter ? for help
+PID=10259> w r 0 0
+[PID=10259] got lock
+
+Observation
+
+Terminal 1: READ lock  (active)
+Terminal 2: WRITE lock (BLOCKED - waiting)
+Terminal 3: READ lock  (got it immediately!) 
+            even without having unlocked the read lock 
+	    in terminal 1.
+
+Multiple READ locks are COMPATIBLE with each other    
+
+┌─────────────────────────────────────────┐
+│  Lock Compatibility Rules:              │
+├─────────────────────────────────────────┤
+│  READ  + READ   =    Compatible         │
+│  READ  + WRITE  =    Incompatible       │
+│  WRITE + WRITE  =    Incompatible       │
+│  WRITE + READ   =    Incompatible       │
+└─────────────────────────────────────────┘
+
+The writer can be starved indefinitely if readers keep coming!
+
+
+
+                

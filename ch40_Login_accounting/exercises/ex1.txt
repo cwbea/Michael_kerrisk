@@ -1,0 +1,24 @@
+getlogin() works because the C library has a fallback mechanism when 
+/var/run/utmp is missing, it doesn't require utmp - it prefers it.
+
+At first, it looks inside utmp database to find username based on the 
+controlling temrinal, if it finds that USER_PROCESS entry, it returns
+ut_user, if no utmp file exists, it calls an internal fallback that 
+basically says,
+
+if (result == NULL)
+{
+	name = getenv("LOGNAME");
+	if (!name)
+ 		name = getenv("USER");
+}
+
+Those enviroment variables are always set by login manager, shell or
+the pluggable authentication modules system (PAM).
+session enviroment still knows who you are.
+
+some modern privacy-focused linux systems might skip utmp because
+-it's not needed for single user or container setups
+-it can leak user session info
+- PAM and enviroment variables now handle login tracking more simply.
+

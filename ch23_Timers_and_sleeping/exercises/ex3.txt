@@ -1,0 +1,9 @@
+Waiting for timers to expire..
+Caught signal 14 (SIGALRM). Timer ID (sival_int) = 0
+Caught signal 14 (SIGALRM). Timer ID (sival_int) = 128
+
+Both timers deliver SIGALRM.
+Both pass their timer ID back in sival_int
+
+This shows that evp=NULL behaves like an explicit struct sigevent with SIGEV_SIGNAL, SIGALRM,
+ and sival_int=timerID

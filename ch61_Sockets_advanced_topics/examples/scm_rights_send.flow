@@ -1,0 +1,168 @@
+ The main “containers”
+[union controlMsg]
+ ├─ buf[CMSG_SPACE(sizeof(int))]  <-- actual ancillary data buffer
+ └─ align                        <-- ensures proper memory alignment
+
+
+buf is where sendmsg() will look for ancillary data.
+
+align is just to satisfy CPU alignment rules.
+
+
+[struct msghdr msgh]
+ ├─ msg_iov       --> points to normal data (struct iovec)
+ ├─ msg_iovlen    --> number of iovec elements (1)
+ ├─ msg_control   --> points to controlMsg.buf (ancillary data)
+ └─ msg_controllen--> size of controlMsg.buf
+msghdr describes the entire message to sendmsg():
+
+Normal data (iovec)
+Ancillary data (controlMsg.buf)
+
+
+[struct iovec iov]
+ ├─ iov_base --> points to normal data (e.g., int data = 12345)
+ └─ iov_len  --> size of normal data (sizeof(int))
+Describes one piece of normal data to send.
+
+
+struct cmsghdr *cmsgp]
+ ├─ cmsg_len   --> total length of header + data
+ ├─ cmsg_level --> SOL_SOCKET (socket-level ancillary data)
+ ├─ cmsg_type  --> SCM_RIGHTS (we’re sending a file descriptor)
+ └─ data       --> the actual file descriptor being sent (via CMSG_DATA macro)
+cmsghdr lives inside controlMsg.buf.
+
+CMSG_FIRSTHDR(&msgh) points to this cmsghdr.
+
+
+How the pieces connect
+
+msgh.msg_iov --------> iov (normal data)
+msgh.msg_control ----> controlMsg.buf
+                           |
+                           +--> cmsghdr (cmsgp)  (header for ancillary data)
+                                   |
+                                   +--> CMSG_DATA(cmsgp) (actual file descriptor)
+
+
+Step-by-step flow
+
+Prepare normal data → put it in iovec.
+
+Prepare ancillary data → put it in union controlMsg.buf and fill cmsghdr.
+
+Fill msghdr:
+
+msg_iov → points to normal data
+msg_control → points to controlMsg.buf
+
+Call sendmsg() → kernel sends both:
+
+Normal data (iov)
+Ancillary data (cmsghdr inside controlMsg.buf)
+
+Receiver reads recvmsg() → gets both normal data and FD.
+
+
+simple analogy
+
+iovec → the letter inside the envelope (normal data)
+cmsghdr + controlMsg.buf → the special attachment (file descriptor)
+msghdr → the envelope itself, pointing to both the letter and the attachment
+
+
+msghdr points to normal data via iovec, and to ancillary data via msg_control,
+which contains a cmsghdr header followed immediately by the file descriptor data.
+
+
+struct iovec iov        <- describes normal data
+
+(Union) controlMsg.buf  <- raw ancillary buffer
+struct cmsghdr *cmsgp   <- points inside controlMsg.buf (via CMSG macros)
+
+struct msghdr msgh      <- iov + controlMsg.buf
+
+
+
+
+
+sendmsg(sfd, &msgh, 0)
+        |
+        v
++--------------------------------------------------+
+|               struct msghdr  msgh                |
+|                                                  |
+|  msg_name        = NULL                          |
+|  msg_namelen     = 0                             |
+|                                                  |
+|  msg_iov  --------------------+                  |
+|  msg_iovlen = 1               |                  |
+|                               |                  |
+|  msg_control -----------------|-----------+      |
+|  msg_controllen               |          |       |
++-------------------------------|----------|-------+
+                                |          |
+                                v          v
+            +-------------------------+    +------------------------------+
+            |     struct iovec iov    |    |      union controlMsg         |
+            |                         |    |                              |
+            |  iov_base ----+         |    |  buf[]  (raw ancillary bytes)|
+            |               |         |    |  size = CMSG_SPACE(int)     |
+            |  iov_len      |         |    |                              |
+            +---------------|---------+    |  struct cmsghdr align       |
+                            |              |  (alignment only)           |
+                            |              +---------------+--------------+
+                            |                              |
+                            |                              |
+                            |                 CMSG_FIRSTHDR(&msgh)
+                            |                              |
+                            |                              v
+                            |          +----------------------------------+
+                            |          |   struct cmsghdr *cmsgp          |
+                            |          |   (points INSIDE buf[])          |
+                            |          |                                  |
+                            |          |  cmsg_len   = CMSG_LEN(int)      |
+                            |          |  cmsg_level = SOL_SOCKET         |
+                            |          |  cmsg_type  = SCM_RIGHTS         |
+                            |          +----------------------------------+
+                            |          |  CMSG_DATA(cmsgp) -> int fd      |
+                            |          +----------------------------------+
+                            |
+                            v
+                  normal application data
+
+
+Also note
+
+controlMsg.buf ← raw memory
+        ^
+        | CMSG_FIRSTHDR(&msgh) → struct cmsghdr *cmsgp
+        |  -> fill header (cmsg_len, level, type)
+        |  -> fill data (CMSG_DATA(cmsgp) = fd)
+msgh.msg_control → controlMsg.buf
+msgh.msg_controllen → sizeof(controlMsg.buf)
+sendmsg(sfd, &msgh, 0) → kernel sends both normal + ancillary data
+
+struct cmsghdr *cmsgp is just a typed view into controlMsg.buf.
+All writes to cmsgp and CMSG_DATA(cmsgp) are directly filling 
+the buffer that msgh.msg_control points to.
+
+
+These macros are all in <sys/socket.h>
+
+1. from struct cmsghdr *cmsgp = CMSG_FIRSTHDR(&msgh);
+
+macro definition
+#define CMSG_FIRSTHDR(mhdr) \
+    ((mhdr)->msg_controllen >= sizeof(struct cmsghdr) ? \
+        (struct cmsghdr *)(mhdr)->msg_control : NULL)
+
+literal effect in code
+msgh.msg_control = controlMsg.buf;
+struct cmsghdr *cmsgp = (struct cmsghdr *)msgh.msg_control;
+
+2.#define CMSG_LEN(len)  (sizeof(struct cmsghdr) + (len))
+
+3.#define CMSG_SPACE(len)  (CMSG_ALIGN(sizeof(struct cmsghdr)) + CMSG_ALIGN(len))
+

@@ -1,0 +1,31 @@
+When epoll_wait() is called on an epoll instance with an empty interest list:
+
+Timeout Value	Behavior
+timeout = 0	Returns immediately with 0 (no events ready)
+timeout > 0	Blocks for the specified milliseconds, then returns 0
+timeout = -1	Blocks forever (until interrupted by a signal)
+
+Since there are no file descriptors being monitored, 
+no events can ever become ready, 
+so epoll_wait() will never return due to an I/O event.
+
+This may be useful in the following ways:
+
+1. Precise sleep/delay mechanism: Using epoll_wait() with a timeout on an 
+   empty interest list provides a way to sleep that can be interrupted by 
+   signals (unlike sleep() which may have less precise timing).
+
+2. Event loop initialization: In some designs, you create the epoll instance 
+   first and add file descriptors later. The empty wait validates the setup 
+   works before FDs are added.
+
+3. Placeholder for dynamic FD registration: A server might start with an 
+   empty epoll set and dynamically add client connections as they arrive 
+   through another mechanism.
+
+4. Testing/Debugging: Verifying that the epoll infrastructure is working 
+   correctly before adding complexity.
+
+5. Signal-interruptible wait: Combined with a signal handler, this provides
+   a clean way to wait for signals while having the option to add I/O monitoring 
+   later without changing the wait mechanism.

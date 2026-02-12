@@ -1,0 +1,4 @@
+└─$ ./t_execlp xyz
+execlp: Permission denied
+
+execlp() found xyz in dir1 first, but that file did not have execute permission (x).

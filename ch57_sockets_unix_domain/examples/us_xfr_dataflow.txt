@@ -1,0 +1,5 @@
+USER TYPES        CLIENT PROGRAM           SERVER PROGRAM
+   ↓                    ↓                        ↓
+Keyboard  →  read(STDIN) →  buf  →  write(sfd)  →  read(cfd)  →  write(STDOUT)
+              (Step 4)                              (Server)         ↓
+                                                              Terminal display

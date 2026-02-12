@@ -1,0 +1,83 @@
+└─$ time ./ex1 fork      
+
+real    10.20s
+user    4.42s
+sys     2.53s
+cpu     68%
+              
+
+└─$ time ./ex1 vfork      
+
+real    1.71s
+user    0.41s
+sys     0.69s
+cpu     64%
+
+
+DISCUSSION :
+
+Your results (100,000 iterations)
+
+fork()
+
+real ≈ 10.20 s
+
+user ≈ 4.42 s, sys ≈ 2.53 s
+
+vfork()
+
+real ≈ 1.71 s
+
+user ≈ 0.41 s, sys ≈ 0.69 s
+
+
+TLPI Table 28-3 (100,000 iterations)
+
+fork()
+
+≈ 22–127 s (depending on memory load)
+
+vfork()
+
+≈ 3.5 s (across all memory sizes)
+
+
+Relative speedup (your system)
+
+fork() ÷ vfork() → 10.20 / 1.71 ≈ 6× faster with vfork()
+
+Relative speedup (TLPI system)
+
+fork() ÷ vfork()
+
+low-mem case: 22.27 / 3.52 ≈ 6.3× faster
+
+medium-mem case: 26.38 / 3.55 ≈ 7.4× faster
+
+high-mem case: 126.93 / 3.53 ≈ 36× faster
+
+
+What this means
+
+Both my experiment and the TLPI table show the same pattern:
+
+vfork() is consistently several times faster than fork(), 
+
+since it doesn’t copy the parent’s address space.
+
+The exact times differ because:
+
+My machine is much faster/newer than the test machine used for TLPI.
+
+Kernel, CPU cache sizes, RAM, and OS scheduling policies differ.
+
+TLPI also varied the amount of total virtual memory in use (1.7 MB vs 11.7 MB), 
+
+which affects fork() but not vfork() much.
+
+Conclusion:
+On My system, vfork() is about 6× faster than fork(),
+ which matches the relative difference seen in TLPI’s results 
+for the low-memory case. With larger memory footprints, 
+the gap can widen even more, because fork() has to copy page tables,
+ while vfork() avoids that overhead.

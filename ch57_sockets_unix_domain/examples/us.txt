@@ -1,0 +1,26 @@
+TCP common header steps
+#define BUF_SIZE ...
+#define SV_SOCK_PATH "/../.."
+
+TCP/SOCK stream server steps
+special mention #define Backlog
+		cfd for communicating with connected clients
+create the unix domain socket
+remove any pre-existing socket file
+init socket address structure
+bind socket to address structure
+mark socket as passve using listen()
+infinite loop
+	-accept connection from queue using accept)_
+	-transfer data from client socket to stdout..or .. 
+	  using read() in while loop
+	 
+
+
+TCP/sock stream client steps
+create client unix domain socket
+construct server address
+connect to the server using connect()
+loop from stdin and write to socket (while(), and read)
+send data to the server through the socket (write())
+close(sfd)

@@ -1,0 +1,49 @@
+Suppose we remove fork() and instead do:
+
+/* Step 1: read stdin, write to socket */
+while ((numRead = read(STDIN_FILENO, buf, BUF_SIZE)) > 0)
+    write(sfd, buf, numRead);
+
+/* Step 2: read from socket, write to stdout */
+while ((numRead = read(sfd, buf, BUF_SIZE)) > 0)
+    printf("%.*s", (int) numRead, buf);
+
+In reference to fig. 58.8
+
+With fork() (original code):
+
+Parent process writes to sockfd → fills Kernel send buffer.
+Child process reads from sockfd → drains Kernel receive buffer.
+TCP buffers on both ends never block the application, 
+because the client simultaneously writes and reads.
+
+Full-duplex operation: data flows both ways at the same time,
+just like shown in the diagram.
+
+
+Without fork() (single-process sequential version):
+
+The single process first writes everything to sockfd.
+Kernel send buffer fills up if the server’s TCP receive buffer is small.
+If the send buffer is full, the client blocks on write() 
+until the server reads some data.
+
+Only after EOF on stdin does the client start reading from sockfd, 
+draining the kernel receive buffer.
+
+This sequential operation means:
+
+The network path is blocked in one direction until the other side consumes the data.
+The interactive echo behavior is lost. The user sees nothing until all input is sent.
+
+
+Summary / Answer:
+
+If you remove fork() and use a single process that writes all input before reading:
+The client cannot simultaneously send and receive data.
+
+This may cause:
+
+Blocking if the server tries to write while the client is still sending.
+Delayed output, so the user sees nothing until all input is sent and EOF occurs.
+In short, the echo client loses full-duplex (concurrent) behavior.

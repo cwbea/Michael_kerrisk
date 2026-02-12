@@ -1,0 +1,24 @@
+General Rule
+
+The POSIX standard only guarantees this:
+
+After fork(), both parent and child exist.
+
+They are scheduled independently.
+
+There is no guarantee about which process runs first.
+
+So the order of execution is implementation-dependent (different UNIX flavors handle it differently)
+
+
+
+
+On Different Unix Implementations
+
+Linux → child often runs first (but not guaranteed).
+
+BSD/macOS → parent often runs first.
+
+System V UNIX → parent first.
+
+POSIX → unspecified → portable code must not assume an order.

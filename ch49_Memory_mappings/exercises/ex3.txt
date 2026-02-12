@@ -1,0 +1,11 @@
+It seems like the program isn't triggering SIGBUS/SIGSEGV even after the changes. 
+This suggests that the operating system may be handling the memory access 
+more gracefully than expected, possibly extending the memory or filling it 
+with zeros.
+
+If you're testing on a virtual machine or container, sometimes 
+hypervisor optimizations can also delay the fault, 
+so testing on a bare-metal system might yield different results.
+
+when i combined both codes in one ex3.c 
+i was able to get a SIGSEGV fault.

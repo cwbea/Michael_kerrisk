@@ -1,0 +1,17 @@
+                                                                                             ]0;cwbea@vbox: ~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises[0m[27m[24m[J[32m┌──([1m[32m[34mcwbea㉿vbox[0m[34m[32m)-[[1m[32m[39m~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises[0m[32m]
+└─[1m[32m[34m$[0m[34m[39m [K[?1h=[?2004h.[36m.[39m[36m.[39m[38;2;153;153;153m/ex2_script_modified[39m[20D[36m.[36m/[39m[4m[32m.[4m[32m/[24m[39m[4m[32m.[4m[32m/[4m[32md[24m[39m[39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [18D[39m[4m.[39m[4m/[39m[4md[24m[4md[4me[24m[4me[4mm[24m[4mm[4mo[24m[4mo[4m_SIGWINCH.c[24m[1m [0m[0m [4m.[24m[24m [4mH[24m[24m [?1l>[?2004l
+zsh: no such file or directory: ./demo_SIGWINCH
+                                                                                             ]0;cwbea@vbox: ~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises
+[0m[27m[24m[J[32m┌──([1m[32m[34mcwbea㉿vbox[0m[34m[32m)-[[1m[32m[39m~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises[0m[32m]
+└─[1m[32m[34m$[0m[34m[39m [K[?1h=[?2004hh[4mh[24m[4mh[24m[38;2;153;153;153mtop[39m[4mh[39m[4me[24m[39m [39m [38;2;153;153;153mad [39m[38;2;153;153;153m-c 10M </dev/urandom > ex3_testfile.dat[39m
+[K[A[6C[4mh[4me[39m[4ml[24m[39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [1B[K[A[7C[4ml[4ml[24m[4ml[4mp[24m[?1l>[?2004l[1BCommand 'hellp' not found, did you mean:
+  command 'hello' from snap hello (2.10)
+  command 'hell' from snap hell (1.0)
+  command 'hello' from deb hello
+See 'snap info <snapname>' for additional versions.
+                                                                                             ]0;cwbea@vbox: ~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises
+[0m[27m[24m[J[32m┌──([1m[32m[34mcwbea㉿vbox[0m[34m[32m)-[[1m[32m[39m~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises[0m[32m]
+└─[1m[32m[34m$[0m[34m[39m [K[?1h=[?2004hc[4mc[24m[4mc[24m[38;2;153;153;153mat typescript[39m[13D[4mc[39m[4ml[24m[39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [39m [12D[38;2;153;153;153mear[39m[4mc[4ml[39m[4me[24m[4me[39m[4ma[24m[4ma[39m[4mr[24m[24m[36mc[24m[36ml[24m[36me[24m[36ma[24m[36mr[39m[?1l>[?2004l
+[H[2J[3J                                                                                             ]0;cwbea@vbox: ~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises
+[0m[27m[24m[J[32m┌──([1m[32m[34mcwbea㉿vbox[0m[34m[32m)-[[1m[32m[39m~/visualisations/michael_kerrisk_tlpi/ch64_Pseudoterminals/exercises[0m[32m]
+└─[1m[32m[34m$[0m[34m[39m [K[?1h=[?2004he[1me[0m[1me[0m[38;2;153;153;153mxit[39m[1me[39m[1mx[0m[0m[36me[0m[36mx[39m[36me[36mx[36mi[39m[39m[4me[39m[4mx[39m[4mi[24m[4mi[39m[4mt[24m[24m[36me[24m[36mx[24m[36mi[24m[36mt[39m[?1l>[?2004l

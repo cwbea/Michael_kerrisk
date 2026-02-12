@@ -1,0 +1,103 @@
+| Program      | Role   | Key syscall                                      |
+| ------------ | ------ | ------------------------------------------------ |
+| **receiver** | server | `bind()` → `listen()` → `accept()` → `recvmsg()` |
+| **sender**   | client | `connect()` → `sendmsg()`                        |
+
+
+scm_rights_send opens a file and sends its open file descriptor to scm_rights_recv,
+ which reads and prints the file — the file contents themselves are never sent.
+
+What scm_rights_send does
+./scm_rights_send /etc/passwd
+
+
+Opens the file (fd = open(file, O_RDONLY))
+
+Connects to the receiver via a UNIX domain socket
+
+Uses sendmsg() to send:
+
+a dummy integer (normal data)
+
+the file descriptor (SCM_RIGHTS)
+
+Closes its own FD and exits
+
+Key point: The sender does not send the file contents, only permission to
+            access the file.
+
+What scm_rights_recv does
+
+Creates a UNIX domain socket and waits for a connection
+
+Receives via recvmsg():
+
+the dummy integer (normal data)
+
+the control message containing the FD
+
+Extracts the FD from the control message
+
+Uses read(fd, …) to read and print the file contents
+
+Key point: The receiver reads the file directly from the kernel, not from the sender.
+
+Why this is powerful
+
+No file data is copied between processes
+
+Receiver does not need the file path
+
+Kernel enforces permissions
+
+Efficient and secure
+
+Used in:
+
+privilege-separated daemons
+
+system services sharing resources safely
+
+Mental picture
+scm_rights_send                  scm_rights_recv
+--------------                  -----------------
+open("file") → fd
+        │
+        │  send fd via UNIX socket
+        ▼
+Kernel file object  ←───────── fd
+                              │
+                              read()
+                              │
+                           prints file
+
+Takeaway
+
+scm_rights_send sends an open file descriptor; scm_rights_recv uses that
+ descriptor to read the file, illustrating the core concept of SCM_RIGHTS.
+
+
+
+
+
+In this context, SCM stands for “Socket Control Message.”
+
+It’s the prefix used in UNIX sockets for ancillary (out-of-band) data.
+
+Examples include:
+
+Macro / Name	Meaning
+SCM_RIGHTS	Pass file descriptors
+SCM_CREDENTIALS	Pass process credentials (pid, uid, gid)
+SCM_TIMESTAMP	Pass kernel-generated timestamps
+
+So whenever you see SCM_*, think:
+
+“This is metadata (control information) attached to a socket message.”
+
+Quick memory tip:
+SCM = Socket Control Message → it’s not the data itself, just extra info
+that travels with sendmsg() / recvmsg().
+
+If you want, I can make a tiny diagram showing how SCM_RIGHTS fits with 
+payload and kernel FD — it usually makes the concept click instantly.

@@ -1,0 +1,5 @@
+Initial content
+send a text to vi
+send another line to vi
+send a text to vi
+send another line to vi

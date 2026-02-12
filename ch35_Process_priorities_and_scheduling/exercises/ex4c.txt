@@ -1,0 +1,26 @@
+on setting both parent and child to same CPU 0
+
+ ./ex4b same
+Parent 2154 wrote 10000000 bytes in 0.002 seconds
+Child 2155 read 10000000 bytes
+
+
+on setting parent and child to different cpu
+─$ ./ex4b different
+Parent 2196 wrote 10000000 bytes in 0.068 seconds
+Child 2197 read 10000000 bytes
+
+“Running both processes on the same CPU allowed the pipe 
+buffer to remain in the local cache, giving much faster
+ communication (0.002s vs. 0.068s). 
+
+When processes were on different CPUs, cache benefits were lost,
+and communication slowed down due to cross-CPU memory traffic.”
+
+caveats
+On hyperthreaded CPUs (where two logical CPUs share the same physical core/cache),
+the “different CPU” case might actually be faster, 
+because one process can run while the other is stalled.
+
+On modern multi-core CPUs with shared last-level caches, 
+the difference can be smaller.

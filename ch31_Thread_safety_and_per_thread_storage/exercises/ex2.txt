@@ -1,0 +1,19 @@
+Logic (TSD)
+
+1.Define pthread keys for per-thread storage.
+
+2.Use pthread_once to initialize keys only once.
+
+3.Each thread, when calling tsd_dirname or tsd_basename:
+
+   Gets its private buffer via pthread_getspecific.
+
+   If none, allocates one and attaches it with pthread_setspecific.
+
+6.Copy the path into that buffer.
+
+7.Call standard dirname() / basename() on that buffer.
+
+8.Return the buffer pointer (thread-private).
+
+9.Destructor automatically frees buffer when thread exits.

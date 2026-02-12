@@ -1,0 +1,37 @@
+Process A: Holds lock on bytes 0-9,   wants lock on bytes 20-29
+Process B: Holds lock on bytes 10-19, wants lock on bytes 0-9
+Process C: Holds lock on bytes 20-29, wants lock on bytes 10-19
+
+         A → B → C → A  (circular dependency)
+
+The kernel must detect this and return EDEADLK error.
+
+terminal 1
+
+└─$ ./ex8_i_fcntl_locking lockfile.dat
+Enter ? for help
+PID=10632> w w 0 10
+[PID=10632] got lock
+PID=10632> w w 20 10
+
+
+terminal 2
+─$ ./ex8_i_fcntl_locking lockfile.dat
+Enter ? for help
+PID=10637> w w 20 10
+[PID=10637] got lock
+PID=10637> w w 40 10
+
+terminal 3
+└─$ ./ex8_i_fcntl_locking lockfile.dat
+Enter ? for help
+PID=10644> w w 40 10
+[PID=10644] got lock
+PID=10644> w w 0 10
+[PID=10644] failed (deadlock)
+PID=10644> 
+
+Observation:
+Terminal [PID=10644] failed (deadlock) i.e EDEADLK because the kernel detects 
+A waits for B -> B waits for C -> C wants A = DEADLOCK!
+

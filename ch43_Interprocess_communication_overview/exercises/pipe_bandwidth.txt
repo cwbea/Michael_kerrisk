@@ -1,0 +1,8 @@
+1.set up headers and  cmd line arguments
+2.create a pipe and fork the process
+3.close unused pipe ends
+4.child writes data blocks to pipe
+5.parent reads all data from pipe
+6.measure elapsed time
+7.find bandwidth
+

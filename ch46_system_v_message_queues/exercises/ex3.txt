@@ -1,0 +1,78 @@
+Short Answer:
+
+The client passes its message queue ID in the body (in clientId) rather than 
+in the message type (mtype) because the server must be able to read all 
+client requests using a single msgrcv() call with a predictable message type.
+If each client used a different mtype, the server would have to know all client IDs 
+in advance and perform multiple receives — which is not practical.
+Also, mtype values are not guaranteed to correspond safely to queue identifiers.
+
+
+Long Answer:
+
+Reason 1: The server needs a predictable message type to read
+
+The server uses:
+
+msgrcv(serverQid, &req, REQ_MSG_SIZE, 0, 0);
+
+
+or sometimes:
+
+msgrcv(serverQid, &req, REQ_MSG_SIZE, 1, 0);
+
+
+That means it reads all client requests of type 1 (or any type if type = 0).
+If each client used a different mtype, the server would need to call msgrcv() 
+once for every possible client type — which is impractical since the server 
+doesn’t know how many clients exist or what their types are.
+
+So, by fixing mtype (say, to 1), the server can easily receive all client 
+requests in one call.
+
+
+Reason 2: mtype is not a good place for arbitrary identifiers
+
+The value of mtype is a long, but message queue IDs (msqid) are system-assigned
+ integers, not guaranteed to be small, positive, or unique enough for direct use
+ as message types.
+
+System V message queues often use message types as simple numeric selectors, 
+not as arbitrary handles.
+Using them for queue identifiers risks collisions or exceeding valid ranges 
+for message types.
+
+
+Reason 3: The reply messages need their own message type too
+
+The server replies like this:
+
+struct responseMsg {
+    long mtype;    // Usually the client's PID or a fixed type
+    char data[512];
+};
+
+
+The client does:
+
+msgrcv(clientQid, &resp, RESP_MSG_SIZE, 0, 0);
+
+
+If we had used the client’s mtype as the only identifier, 
+then it would be difficult to maintain symmetry between 
+request and response types.
+By putting clientId in the body, the server can freely choose 
+how to tag messages (for example, fixed types for requests and responses) 
+and just use the embedded clientId to know which queue to send back to.
+
+
+Summary
+Design Choice					Result
+
+mtype = fixed value (e.g., 1)	Server can receive all client messages easily
+
+clientId in message body	Server knows which queue to send reply to
+
+Separate fields for mtype 	Clear separation of message routing vs client 	
+and clientId.					identification
+

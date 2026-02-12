@@ -1,0 +1,11 @@
+ ./myscript.sh         
+     1  #!/bin/cat -n
+     2  Hello world
+     3
+
+
+The kernel loads /bin/cat instead of a shell.
+
+cat -n just numbers and prints every line of the file (your script).
+
+So instead of executing Hello world, it literally prints the script contents with line numbers.

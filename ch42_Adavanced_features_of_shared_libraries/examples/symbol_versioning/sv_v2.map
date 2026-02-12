@@ -1,0 +1,14 @@
+VER_1 {
+    global:
+        xyz;
+    local:
+        *;
+};
+/* Define VER_2 as an evolution on VER_1; 
+export pqr in VER_2 and make VER_2 the default */
+
+VER_2 {
+    global:
+        pqr;
+} VER_1;
+

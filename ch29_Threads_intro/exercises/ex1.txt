@@ -1,0 +1,43 @@
+What happens with pthread_join(pthread_self(), NULL)?
+
+DISCUSSION:
+
+If a thread executes
+
+pthread_join(pthread_self(), NULL);
+
+
+the call fails immediately with the error EDEADLK (error number 35 on Linux),
+
+ meaning "Resource deadlock avoided".
+
+This happens because a thread cannot wait for itself to terminate — 
+
+doing so would cause a deadlock.
+
+So, the possible outcome is:
+
+pthread_join returns -1 with errno set to EDEADLK (Resource deadlock avoided).
+
+
+
+b) See ex1.c
+
+
+
+c) TO prevent a thread from joining itself
+
+DISCUSSION:
+
+If we have a variable tid (thread ID), we can check before calling pthread_join():
+
+if (!pthread_equal(pthread_self(), tid)) {
+    pthread_join(tid, NULL);
+}
+
+
+pthread_equal() is the correct way to compare two pthread_t IDs
+
+ (since pthread_t is not guaranteed to be just an integer).
+
+This ensures a thread never tries to join itself.

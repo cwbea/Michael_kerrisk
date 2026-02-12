@@ -1,0 +1,23 @@
+In the server program
+
+the server reads the client's request with read()
+e.g if (ssize_t numRead = read(serverFd, &req, sizeof(struct request))
+				!= sizeof(struct request)) {...}
+
+
+the server writes a response to the clients FIFO 
+e.g if (write(clientFd, &resp, sizeof(response)) {...}
+
+
+
+in the client's program
+
+the client writes request to the server  through the server's pipe using 
+if (write(serverFd, &req, sizeof(request) != sizeof(re)) {...}
+
+the client reads the response from the server using 
+if (read(clientFd, &resp, sizeof(resp)) != sizeof(resp)) {...}
+
+
+
+

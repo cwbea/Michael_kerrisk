@@ -1,0 +1,50 @@
+Child: PID=1826317, exiting now
+Parent: waiting for child...
+Parent: collected child's status = 0
+SIGCHLD hander called (signal 17)
+Parent: unblocked SIGCHLD
+Parent: finished, exiting
+
+This matches one of the possible behaviors:
+
+The parent blocked SIGCHLD.
+
+The child exited → kernel marked SIGCHLD pending.
+
+The parent called wait() and reaped the child.
+
+When the parent unblocked SIGCHLD, the kernel delivered the pending signal, 
+so the  handler was called.
+
+So the  output is consistent with the kernel keeping SIGCHLD pending until it was unblocked.
+
+
+But the subtlety (and what the textbook is testing) is that one  can’t rely on always seeing the
+ handler fire here — depending on timing, it may or may not be delivered. 
+That’s why functions like system() adjust the signal mask internally to avoid edge cases.
+
+
+
+
+
+
+Text Book test case 
+
+SIGCHLD is sent to a parent when a child terminates.
+
+If the parent has blocked SIGCHLD and the child exits, the signal is marked as pending.
+
+When the parent calls wait() (or waitpid()), it collects the child’s exit status, which also removes the reason for SIGCHLD.
+
+When the parent later unblocks SIGCHLD, the signal is not delivered anymore, because its cause 
+(terminated child) has already been handled by wait().
+
+That’s the key: no signal is delivered after unblocking if wait() already reaped the child.
+
+For system():
+
+system() internally uses fork(), exec(), and waitpid().
+
+If the calling program has blocked or handled SIGCHLD, it might interfere with system()’s ability to correctly wait for its child, unless carefully coded.
+
+That’s why system() is written to ignore/block signals safely.

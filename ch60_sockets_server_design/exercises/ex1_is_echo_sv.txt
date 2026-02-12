@@ -1,0 +1,9 @@
+To test
+
+run ./ex1_is_echo_sv  in terminal 1
+
+run telnet localhost echo in terminal 2
+
+for stress test or desired number of concurrent clients
+
+run ./ex1_is_multi_echo_client in terminal 2

@@ -1,0 +1,21 @@
+# test_script.txt - Proper version
+
+# Wait for vi to fully load
+SLEEP 500
+
+# Go to end of current line and enter insert mode
+A
+\n
+send a text to vi
+\e
+
+# Wait briefly
+SLEEP 200
+
+# Open new line below current line
+o
+send another line to vi
+\e
+
+# Save and quit
+:wq\n

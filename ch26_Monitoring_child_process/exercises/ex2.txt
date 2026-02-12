@@ -1,0 +1,3 @@
+re-parenting happens as soon as the parent terminates (even if the parent is a zombie).
+So the grandchild will be reparented to init (PID 1) immediately after parent’s exit,
+ regardless of when (or if) the grandparent calls wait()

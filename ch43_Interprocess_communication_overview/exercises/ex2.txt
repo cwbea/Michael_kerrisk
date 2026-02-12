@@ -1,0 +1,94 @@
+1.
+└─$ ./pipe_bandwidth 1000 512  
+Transferred 512000 bytes in 0.002556 seconds
+Bandwidth: 200312989.05 bytes/sec (191.03 MB/sec)
+
+./pipe_bandwidth  1000 4096
+Transferred 4096000 bytes in 0.011053 seconds
+Bandwidth: 370578123.59 bytes/sec (353.41 MB/sec)
+
+$ ./pipe_bandwidth 1000 65536
+Transferred 65536000 bytes in 0.227501 seconds
+Bandwidth: 288069063.43 bytes/sec (274.72 MB/sec)
+
+
+2.
+ ./sys_v_msg_q 1000 512
+Transferred 512000 bytes in 0.000707 seconds
+Bandwidth 724186704.38 bytes/second
+                                   
+└─$ ./sys_v_msg_q 1000 4096
+Transferred 4096000 bytes in 0.000909 seconds
+Bandwidth 4506050605.06 bytes/second
+
+└─$ ./sys_v_msg_q 1000 65536       
+
+
+3.
+─$ ./posix_msg_q 1000 512
+Time taken: 0.122263 seconds
+Bandwidth 4187693.74 bytes/second
+
+ ./posix_msg_q 1000 4096
+Time taken: 0.122066 seconds
+Bandwidth 33555617.45 bytes/second
+
+└─$ ./posix_msg_q 1000 65536
+mq_open: Invalid argument
+
+
+4.
+└─$ ./unix_dom_stream_sckt 1000 512
+Transferred 512000 bytes in 0.000541 seconds
+Bandwidth: 946395563.77 bytes/second (902.55 MB/s)
+
+$ ./unix_dom_stream_sckt 1000 4096
+Transferred 4096000 bytes in 0.006771 seconds
+Bandwidth: 604932801.65 bytes/second (576.91 MB/s)
+
+─$ ./unix_dom_stream_sckt 1000 65536
+read: No such file or directory
+write: No such file or directory
+
+
+5.
+
+└─$ ./unix_dom_datagram_sckt 1000 512
+Child: Finished sending 1000 blocks.
+Parent: Received 1000 blocks of 512 bytes in 0.004860 seconds.
+Bandwidth: 100.48 MB/s
+
+$ ./unix_dom_datagram_sckt 1000 4096
+Child: Finished sending 1000 blocks.
+Parent: Received 1000 blocks of 4096 bytes in 0.018604 seconds.
+Bandwidth: 209.96 MB/s
+
+ ─$ ./unix_dom_datagram_sckt 1000 65536
+Child: Finished sending 1000 blocks.
+Parent: Received 1000 blocks of 65536 bytes in 0.153352 seconds.
+Bandwidth: 407.56 MB/s
+
+
+
++--------------------------+----------+-----------+-----------+----------------------------------+
+| IPC Mechanism            | 512 bytes| 4096 bytes| 65536 bytes| Trend / Notes                    |
++--------------------------+----------+-----------+-----------+----------------------------------+
+| Pipe                     | 191 MB/s | 353 MB/s  | 275 MB/s  | Moderate, stable                 |
+| System V Message Queue    | 724 MB/s | 4506 MB/s | (fail)    | Fastest overall                  |
+| POSIX Message Queue       | 4 MB/s   | 33 MB/s   | (fail)    | Slow, limited size               |
+| Unix Domain Stream Socket | 903 MB/s | 577 MB/s  | (fail)    | Fast, but unstable for big blocks|
+| Unix Domain Datagram Sock.| 100 MB/s | 210 MB/s  | 408 MB/s  | Consistent improvement           |
++--------------------------+----------+-----------+-----------+----------------------------------+
+
+
+
+
+
+
+System V queues show the highest peak bandwidth, but UNIX domain datagram sockets provide the best balance of speed and stability across different block sizes.
+
+
+
+
+
+                                                     

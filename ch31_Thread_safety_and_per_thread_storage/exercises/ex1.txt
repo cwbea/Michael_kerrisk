@@ -1,0 +1,4 @@
+└─$ ./ex1              
+Initialization function called
+
+Even though two threads called one_time_init(), the message prints only once, because the function is protected by the mutex and guarded by the initialized flag.

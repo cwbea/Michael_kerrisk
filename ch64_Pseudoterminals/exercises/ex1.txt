@@ -1,0 +1,45 @@
+Termination Order:
+1. Child shell process terminates first
+2. Parent script process terminates second
+
+Why This Happens
+Step 1: Control-D is typed
+
+The user types Control-D at the terminal
+This EOF character is read by the parent process from STDIN_FILENO
+The parent writes this to masterFd (the PTY master)
+
+Step 2: Shell receives EOF
+
+The shell running in the child process reads from its stdin (the PTY slave)
+It receives the EOF character
+The shell interprets this as end-of-input and exits normally
+
+Step 3: PTY slave closes
+
+When the child shell exits, the PTY slave end closes
+This is the last process holding the slave side open
+
+Step 4: Parent detects child termination
+
+With the slave closed, the next read() from masterFd in the parent 
+returns 0 (indicating EOF)
+This happens in the condition:
+
+  if (FD_ISSET(masterFd, &inFds)) {
+      numRead = read(masterFd, buf, BUF_SIZE);
+      if (numRead <= 0)
+          exit(EXIT_SUCCESS);  // Parent exits here
+  }
+
+Step 5: Parent exits
+
+The parent detects numRead <= 0 and calls exit(EXIT_SUCCESS)
+The atexit(ttyReset) handler restores the terminal settings
+ before the parent fully terminates
+
+Key Point
+The child must terminate first because it's the shell that interprets
+ Control-D as EOF and exits.
+ Only after the child exits and closes the PTY slave does the parent's read() 
+from the master return 0, allowing it to detect the condition and terminate.

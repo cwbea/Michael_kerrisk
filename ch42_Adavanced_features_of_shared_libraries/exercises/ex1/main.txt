@@ -1,0 +1,7 @@
+gcc -fPIC -shared -o libB.so libB.c -L. -lA -Wl,-rpath,.
+
+gcc -fPIC -shared -o libA.so libA.c
+gcc -fPIC -shared -o libB.so libB.c -L. -lA -Wl,-rpath,.
+gcc -o main main.c -ldl
+LD_LIBRARY_PATH=. ./main
+

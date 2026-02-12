@@ -1,0 +1,31 @@
+Program Flow - Logical Steps
+
+1. Startup Phase
+  i.   Parse command-line arguments (my_username, peer_username)
+  ii.  Validate argument count (must be 3)
+  iii. Copy usernames to local variables safely
+  iv.  Register SIGINT signal handler for Ctrl+C
+
+2. Queue Initialization Phase
+  v.  Create my_queue (own inbox for receiving messages)
+  vi. Open peer_queue (peer's inbox for sending messages)
+  vii. Print "Chat started" message
+
+3. Main Loop (Infinite)
+  viii. Check if stdin has input
+  ix.  If yes:
+	 Read line from stdin with fgets()
+	 Remove newline character
+	 Send message if non-empty
+  x.  Check for incoming messages in my_queue
+  xi. If message received:
+	Display the message
+  xii. Sleep for 10ms
+  xiii. Repeat from step 8
+
+4. Shutdown Phase (Ctrl+C pressed)
+   xiv. Signal handler catches SIGINT
+   xv.  Close and unlink my_queue
+   xv.  Close peer_queue (don't unlink)
+
+5. Exit program

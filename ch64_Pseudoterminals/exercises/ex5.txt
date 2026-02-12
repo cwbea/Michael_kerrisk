@@ -1,0 +1,3 @@
+1. run make
+2. run sudo ./ex5_rlogin_server   in terminal 1
+3. run ./ex5_rlogin_client in terminal 2

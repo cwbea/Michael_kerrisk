@@ -1,0 +1,33 @@
+Test file size 10MB
+
+
+BUF_SIZE 	Real(s)		User(s)		Sys(s)		xfrs
+1KB		0.47		0.05		0.05		10240
+4KB		0.03		0.00		0.01		2560
+16kB		0.01		0.00		0.00		640
+64KB		0.02		0.00		0.00		160
+256KB		0.00		0.00		0.00		40
+
+
+
+Observations
+
+1.Number of transfers (xfrs) decreases as BUF_SIZE increases
+
+Total file size = 10 MB → fewer chunks to transfer with larger buffers.
+
+2.Execution time drops dramatically
+
+1 KB buffer: 0.47 s (many transfers, more semaphore ops)
+
+256 KB buffer: 0.00 s (practically instantaneous)
+
+3.User and sys CPU time are minimal
+
+Most of the “work” is just memory copying; semaphore operations are cheap.
+
+4.Efficiency
+
+You can see that after ~64 KB, time differences become negligible.
+
+Larger buffers reduce xfrs, but the benefit plateaus due to OS and memory limits.

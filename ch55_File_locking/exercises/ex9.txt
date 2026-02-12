@@ -1,0 +1,22 @@
+EXERCISE 55-9: Mandatory Lock Deadlock
+
+ATTEMPT: 
+--------
+I created a program that sets up mandatory locking (S_ISGID without 
+group execute) and attempts to create deadlock via write() calls as 
+shown in Figure 55-7.
+
+RESULT:
+-------
+On modern Linux (kernel 5.x+), mandatory locking is deprecated and
+no longer works correctly. The write() calls succeed without being
+blocked by locks, so EDEADLK is never returned.
+
+ALTERNATIVE DEMONSTRATION:
+--------------------------
+I also created a working program using fcntl() lock-on-lock deadlock
+(Section 55.3.1). This successfully demonstrates kernel deadlock 
+detection with EDEADLK on modern systems.
+
+Output shows the kernel correctly detected circular wait and returned
+EDEADLK to one process, preventing actual deadlock.

@@ -1,0 +1,72 @@
+# Why getaddrinfo() was NOT used in this server
+
+- Server binds to INADDR_ANY
+- Port number is fixed (50000)
+- IPv4 only (AF_INET)
+- No hostname or service name to resolve
+- accept() already fills client address
+
+=> No name resolution needed
+=> sockaddr_in is sufficient and simpler
+
+--------------------------------------------------
+
+# What getaddrinfo() is for
+
+getaddrinfo() solves:
+1) Hostname resolution
+   "example.com" -> IP address(es)
+
+2) Protocol independence
+   IPv4 + IPv6 (AF_UNSPEC)
+
+3) sockaddr construction
+   Fills sockaddr structs automatically
+
+--------------------------------------------------
+
+# Why it adds no value here
+
+bind():
+- No hostname
+- No service name
+- No IPv6 support required
+
+accept():
+- Kernel provides client sockaddr
+- Only printing address/port
+
+=> getaddrinfo() would just add extra code
+
+--------------------------------------------------
+
+# When getaddrinfo() SHOULD be used
+
+- Binding to a hostname (e.g. "localhost")
+- Client connecting to remote host
+- Supporting IPv4 + IPv6
+- Using service names ("http", "ssh")
+
+--------------------------------------------------
+
+# Example using getaddrinfo()
+
+struct addrinfo hints, *res;
+
+hints.ai_family   = AF_INET;
+hints.ai_socktype = SOCK_STREAM;
+hints.ai_flags    = AI_PASSIVE;
+
+getaddrinfo(NULL, "50000", &hints, &res);
+bind(fd, res->ai_addr, res->ai_addrlen);
+
+--------------------------------------------------
+
+# Final rule (memorize)
+
+Simple IPv4 server + INADDR_ANY + fixed port
+-> sockaddr_in
+
+Hostname / IPv6 / flexibility
+-> getaddrinfo()
+

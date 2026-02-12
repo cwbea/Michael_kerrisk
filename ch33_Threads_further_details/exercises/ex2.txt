@@ -1,0 +1,49 @@
+
+
+DISCUSSION:
+
+When a multithreaded process calls fork(), the situation is special:
+
+What happens inside fork() with threads?
+
+By POSIX definition, after fork(), the child process is created as a 
+copy of the parent but with only one thread: the thread that called fork().
+
+All other threads from the parent do not exist in the child.
+
+What about SIGCHLD delivery?
+
+When the child process eventually terminates, the kernel generates a 
+SIGCHLD for the entire process that is the parent 
+(not specifically for the thread that called fork()).
+
+In Linux (NPTL model), asynchronous signals like SIGCHLD are directed 
+to the process as a whole, not to a particular thread.
+
+The kernel then chooses one eligible thread from the parent process 
+(a thread that has not blocked SIGCHLD) to deliver the signal.
+
+Therefore: it is not guaranteed that the thread that invoked fork() will
+ be the one to receive the SIGCHLD. Any thread in the parent process that does not block SIGCHLD might get it.
+
+Implications for program design
+
+If you want predictable handling of SIGCHLD, you should ensure that:
+
+Only one thread is designated as the "signal-handling thread."
+
+Other threads block SIGCHLD using pthread_sigmask().
+
+The signal-handling thread can then use sigwaitinfo(), sigtimedwait(), 
+sigwait() or install a handler with sigaction() to handle SIGCHLD consistently.
+
+Alternatively, instead of relying on SIGCHLD delivery to arbitrary threads, youcan avoid races by using pthread_atfork() handlers or calling waitpid() in a 
+dedicated signal-handling loop.
+
+
+In Summary:
+When a thread in a multithreaded process calls fork(), the SIGCHLD raised
+when the child terminates is not guaranteed to be delivered back to that 
+same thread. It can be delivered to any thread in the parent process that 
+has not blocked SIGCHLD. For reliable behavior, you must centralize signal 
+handling in a designated thread.

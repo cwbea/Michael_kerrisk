@@ -1,0 +1,25 @@
+┌─────────────────────────────────────────────┐
+│ main()                                      │
+│  1. Open queue                              │
+│  2. notifySetup() [Registration #1]        │
+│  3. pause() forever                         │
+└─────────────────────────────────────────────┘
+           │
+           │ Message 1 arrives
+           ▼
+┌─────────────────────────────────────────────┐
+│ threadFunc() [Thread 1]                     │
+│  1. Get queue descriptor from sigval        │
+│  2. Get queue attributes                    │
+│  3.  Allocate buffer                         │
+│  4. notifySetup() [Registration #2] ← !!!    │
+│  5. Read all available messages             │
+│  6. Free buffer & exit                      │
+└─────────────────────────────────────────────┘
+           │
+           │ Message 2 arrives
+           ▼
+┌─────────────────────────────────────────────┐
+│ threadFunc() [Thread 2]                     │
+│  1-6. Same process...                        │
+└─────────────────────────────────────────────┘

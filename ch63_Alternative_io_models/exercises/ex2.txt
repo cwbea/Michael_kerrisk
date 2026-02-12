@@ -1,0 +1,38 @@
+Server
+1. make
+2. In different terminal journalctl -f 
+   to inspect output
+
+3. /ex2_id_echo_sv_both
+4. sudo ss - lntup | grep 50000
+5. test TCP with netcat
+   nc localhost 50000
+
+6. test UDP with netcat
+   echo "<message>" | nc -u localhost 50000
+
+OR 
+while still running the server program in terminal one 
+
+7.in terminal two
+ run ./ex2_id_echo_cl_both <host> -t | -u <message>
+
+8. to terminate server program
+   get the pid -> run sudo ss -lntup | grep 50000
+   sudo kill <pid>
+ 
+  
+
+Notes
+ in inetConnect from inet_sockets.c
+  hints.ai_family = AF_INET;
+  to make localhost resolve to IPV4 first, as leaving it as AF_UNSPEC
+  was making it resolve ipv6 address first resulting in connection refused error
+
+  another way 
+  if one leaves hint.ai_family = AF_UNSPEC;
+  
+  use 127.0.0.1 in the cmd line with the client program
+  to bypass DNS resolution and directly use IPV4, matching 
+  the server's 0.0.0.0 binding.
+

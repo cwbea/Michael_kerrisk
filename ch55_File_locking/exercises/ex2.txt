@@ -1,0 +1,21 @@
+flock() does not detect deadlock situation.
+
+
+Created two test files: lockfile1.txt and lockfile2.txt
+[PARENT 4854] Attempting to lock file1...
+[CHILD 4855] Attempting to lock file2...
+[CHILD 4855] successfully locked file2
+[CHILD 4855] Now attemtping to lock file1...
+[CHILD 4855] successfully locked file1
+[CHILD 4855] holding both locks... press ctrl+c to exit
+[PARENT 4854] Now attempting to lock file2...
+[PARENT 4854] successfully locked file2
+[PARENT 4854] holding both locks... press ctrl+c to exit
+
+=== TEST RESULTS ===
+If you see this message, both processes acquired both locks.
+This memans flock() does not detect deadlock.
+If the program hangs forever and never prints this.
+It confirms flock() does NOT detect or prevent deadlock.
+
+

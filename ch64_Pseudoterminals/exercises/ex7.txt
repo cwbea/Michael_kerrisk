@@ -1,0 +1,13 @@
+1. Run make
+
+2. create longrunner.sh file and put this inside 
+#!/bin/bash
+while true; do
+    echo "This is a long-running program with str in the output."
+    sleep 1
+done
+
+3. run ./ex7_unbuffer ./longrunner | grep str
+
+
+

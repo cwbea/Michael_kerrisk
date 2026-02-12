@@ -1,0 +1,30 @@
+If you reversed the substeps—performing the signal-response actions 
+before draining the pipe—you could introduce "a race condition" 
+that causes missed signals.
+
+The Problem Scenario
+Consider this sequence of events:
+
+1. Signal arrives → handler writes a byte to the pipe
+2.select() returns, indicating the pipe is readable
+3.You perform the signal-response action first (before draining)
+4.Another signal arrives during your action processing → handler writes
+  another byte to the pipe
+
+You then drain the pipe — reading both bytes (from step 1 and step 4)
+You loop back to select()
+The Consequence
+You've now lost track of one signal. You:
+
+Read 2 bytes from the pipe (indicating 2 signals arrived)
+But only performed the signal-response action once (in step 3)
+The second signal that arrived during step 3 was "consumed" when 
+you drained the pipe, but you never processed it.
+
+Why Drain-First Works
+By draining the pipe before taking action:
+
+1. You clear all pending signal notifications
+2. Any signal that arrives after draining will write a new byte to the pipe
+3. That new byte will cause the next select() call to return
+4. You'll properly handle that signal in the next iteration

@@ -1,0 +1,19 @@
+How the Programs Work
+Connection Establishment Flow:
+1.Client creates a listening socket on ephemeral port (OS-assigned)
+2.Client connects to Server on the normal socket (port 5000)
+3.Client sends its ephemeral port number + security cookie to Server
+4.Server accepts the connection and parses the port/cookie
+5.Server connects back to Client's listening socket (priority connection)
+6.Server sends the cookie back through the priority socket
+7.Client verifies the cookie matches → connection is secure!
+
+Security Mechanism:
+The cookie prevents rogue processes from hijacking the priority connection
+Only the legitimate server (which received the cookie via normal socket) 
+can send it back correctly
+
+Data Flow:
+User types n:hello → message goes through normal channel
+User types p:urgent → message goes through priority channel
+Server uses select() to multiplex both sockets per client

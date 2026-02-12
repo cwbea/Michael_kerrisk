@@ -1,0 +1,44 @@
+steps to perform the test client  with the echo server
+
+1. check if an echo service file exits
+   ls /etc/xinetd.d/ | grep echo
+
+2. if it exists, edit it
+   sudo nano /etc/xinetd.d/echo
+
+   typical content
+ 
+   service echo
+   {
+      disable = yes
+      socket_type = stream
+      protocol = tcp
+      wait = no
+      user = root
+   }
+   
+3.  enable it
+    disable = no
+  
+
+4. Restart xinetd
+   sudo systemctl restart xinetd
+
+5. Verify port 7 is listening
+   ss -lnt | grep :7
+
+6. Run client
+
+
+To test client  using is_echo_sv
+
+1. sudo nano /etc/xinetd.d/echo
+
+2. disable = yes
+   to prevent binding to port issues
+
+3. sudo systemctl restart xinetd
+
+4. run  is_echo_sv server program
+
+5. run client program in another terminal  

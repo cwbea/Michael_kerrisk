@@ -1,0 +1,4 @@
+Monitoring stdin demonstrates that select() can handle multiple different input
+types at once. The terminal input is just one example of a file descriptor source, 
+while the message queue (via the pipe trick) is another. This shows the multiplexing 
+capability that solves the original problem.

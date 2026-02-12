@@ -1,0 +1,7 @@
+1. Parse cmd line args
+2. Create and bind the UNIX Domain socket
+3. Listen, accept, and fork the two processes
+4. Transmit and receive the Data blocks.
+5. Measure time taken for transfer
+6. Calculate and print the Bandwidth.
+
