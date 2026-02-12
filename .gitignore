@@ -1,1 +1,5 @@
 ch15_File_attributes/exercises/bdir/
+ch5_file_io/exercises/largefile
+**/largefile
+**/*.bin
+**/*.dat
